@@ -4,26 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#4356dc" />
-    <script>
-      const root = document.documentElement
-      let dark = matchMedia('(prefers-color-scheme: dark)').matches
-      try {
-        const theme = localStorage.getItem('campusflow.theme')
-        const lang = localStorage.getItem('campusflow.language')
-        if (theme === 'dark' || theme === 'light') dark = theme === 'dark'
-        if (lang === 'kk' || lang === 'en') root.lang = lang
-      } catch {}
-      root.dataset.theme = dark ? 'dark' : 'light'
-    </script>
-    <style>
-      html[data-theme='dark'] {
-        color-scheme: dark;
-        background: #101522;
-      }
-    </style>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <script src="/preferences.js"></script>
     <title>CampusFlow — учебный кабинет</title>
   </head>
-  <body style="margin: 0">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

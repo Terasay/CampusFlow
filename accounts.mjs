@@ -6,12 +6,6 @@ const derive = promisify(scrypt)
 const token = () => randomBytes(24).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const lifetime = 7 * 86400000
-const cookie = {
-  httpOnly: true,
-  sameSite: 'strict',
-  path: '/api',
-  secure: process.env.COOKIE_SECURE === '1',
-}
 const emailOf = (value) =>
   String(value || '')
     .trim()
@@ -51,11 +45,24 @@ async function verify(password, hash) {
   )
 }
 
-export function accounts(app, db) {
+export function accounts(app, db, cloud) {
+  const cookie = {
+    httpOnly: true,
+    sameSite: 'strict',
+    path: '/api',
+    secure: cloud || process.env.COOKIE_SECURE === '1',
+  }
   const attempts = new Map()
+  let cleanup = 0
   function limit(req, res, next) {
-    const key = req.ip + '/' + req.path
+    const ip = cloud ? req.get('cf-connecting-ip') : req.ip
+    const key = ip + '/' + req.route.path
     const now = Date.now()
+    if (now >= cleanup) {
+      for (const [id, times] of attempts)
+        if (now - times.at(-1) >= 60000) attempts.delete(id)
+      cleanup = now + 60000
+    }
     const recent = (attempts.get(key) || []).filter((t) => now - t < 60000)
     requireValid(
       recent.length < 15,
@@ -207,21 +214,16 @@ export function accounts(app, db) {
     const name = label(req.body.name),
       city = label(req.body.city),
       group = label(req.body.group)
-    db.exec('BEGIN IMMEDIATE')
-    let id
-    try {
-      id = db
+    const id = db.transaction(() => {
+      const id = db
         .prepare('INSERT INTO schools(name,city) VALUES(?,?)')
         .run(name, city).lastInsertRowid
       db.prepare(
         "INSERT INTO members(school,user,role,name) VALUES(?,?,'admin',?)",
       ).run(id, req.account.id, req.account.name)
       db.prepare('INSERT INTO cohorts VALUES(?,?)').run(id, group)
-      db.exec('COMMIT')
-    } catch (e) {
-      db.exec('ROLLBACK')
-      throw e
-    }
+      return id
+    })
     select(req, res, id)
   })
   app.post('/api/join', limit, (req, res) => {

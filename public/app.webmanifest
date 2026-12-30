@@ -1,0 +1,11 @@
+{
+  "name": "CampusFlow",
+  "short_name": "CampusFlow",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#4655e5",
+  "background_color": "#f5f7fc",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" }
+  ]
+}

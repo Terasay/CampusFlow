@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import ExcelJS from 'exceljs'
-import { openDatabase, publish, dateAt, kinds } from './db.mjs'
-import { parseSheet, spreadsheet, readLines } from './import.mjs'
+import { openDatabase } from './sqlite.mjs'
+import { publish, dateAt, kinds } from './db.mjs'
+import { readLines } from './src/readLines.ts'
+import { parseSheet, spreadsheet } from './import.mjs'
 const groups = ['ИС-1', 'ИС-2'],
   instructors = ['Алия Омарова', 'Тимур Сериков']
 function fixture() {

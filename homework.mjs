@@ -1,4 +1,4 @@
-import { requireValid, transaction } from './db.mjs'
+import { requireValid } from './db.mjs'
 import { notify, notifyGroup } from './notifications.mjs'
 
 function text(value, max, required = false) {
@@ -129,7 +129,7 @@ export function homework(app, db) {
       403,
     )
     const { title, description, due } = readFields(req.body)
-    const id = transaction(db, () => {
+    const id = db.transaction(() => {
       const h = db
         .prepare(
           'INSERT INTO homework(school,cohort,teacher,subject,lesson,title,description,due,updated) VALUES(?,?,?,?,?,?,?,?,?) RETURNING *',
@@ -206,7 +206,7 @@ export function homework(app, db) {
     ensureVersion(h, req.body)
     const { title, description, due } = readFields(req.body, h)
     const closed = Number(req.body.closed === true)
-    transaction(db, () => {
+    db.transaction(() => {
       db.prepare(
         'UPDATE homework SET title=?,description=?,due=?,updated=?,closed=?,version=version+1 WHERE id=?',
       ).run(title, description, due, Date.now(), closed, h.id)
@@ -249,7 +249,7 @@ export function homework(app, db) {
       'Обновите задание перед повторной сдачей',
       409,
     )
-    transaction(db, () => {
+    db.transaction(() => {
       const work = db
         .prepare(
           'INSERT INTO work(task,student,answer,submitted) VALUES(?,?,?,?)',
@@ -303,7 +303,7 @@ export function homework(app, db) {
       'Сначала возобновите приём работ',
       409,
     )
-    transaction(db, () => {
+    db.transaction(() => {
       db.prepare(
         'UPDATE work SET status=?,grade=?,feedback=?,reviewed=? WHERE id=?',
       ).run(

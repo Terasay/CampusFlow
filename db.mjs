@@ -1,13 +1,11 @@
-import { DatabaseSync } from 'node:sqlite'
 import { scheduleNotice } from './notifications.mjs'
 
 export const dateAt = (n = 0) =>
   new Date(Date.now() + 5 * 3600000 + n * 86400000).toISOString().slice(0, 10)
 
 export const kinds = ['Лекция', 'Практика', 'Лабораторная']
-export function openDatabase(file) {
-  const db = new DatabaseSync(file)
-  db.exec(`PRAGMA foreign_keys=ON;
+export function initialize(db) {
+  db.exec(`
  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password TEXT NOT NULL,recovery TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS schools(id INTEGER PRIMARY KEY,name TEXT NOT NULL,city TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users, school INTEGER REFERENCES schools,expires INTEGER NOT NULL);
@@ -45,17 +43,6 @@ export function openDatabase(file) {
  CREATE INDEX IF NOT EXISTS unread ON notices(member) WHERE seen=0;`)
   return db
 }
-export function transaction(db, operation) {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = operation()
-    db.exec('COMMIT')
-    return result
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
-  }
-}
 export function directory(db, school) {
   const groups = db
     .prepare('SELECT name FROM cohorts WHERE school=? ORDER BY name')
@@ -82,7 +69,7 @@ export function publish(db, school, rows, replaceId = null) {
     Array.isArray(rows) && rows.length && rows.length <= 100,
     'Допустимо от 1 до 100 пар',
   )
-  transaction(db, () => {
+  db.transaction(() => {
     let old
     if (replaceId !== null) {
       old = db

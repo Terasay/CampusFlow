@@ -47,10 +47,9 @@ export default function Editor({
         reader.onload = () => setImage(String(reader.result))
         reader.readAsDataURL(file)
       }
-      const result = await request(
-        'import?lang=' + language + (photo ? '&photo=1' : ''),
-        file,
-      )
+      const result = photo
+        ? await (await import('./scan')).scan(file, data.instructors, language)
+        : await request('import', file)
       if (result.rows.length > 100) throw Error('Загрузите до 100 пар за раз')
       setRaw(result.text || '')
       setRows(result.rows.map((r: Partial<Row>) => ({ ...blank, ...r })))

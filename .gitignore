@@ -4,3 +4,6 @@ data/
 .env*
 *.log
 .check/
+*.sqlite*
+.wrangler/
+.dev.vars*

@@ -4,8 +4,9 @@ import { mkdtempSync, unlinkSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { application } from './server.mjs'
-import { openDatabase, dateAt } from './db.mjs'
+import { application } from './api.mjs'
+import { openDatabase } from './sqlite.mjs'
+import { dateAt } from './db.mjs'
 import { parseSheet } from './import.mjs'
 
 async function setup(t) {
