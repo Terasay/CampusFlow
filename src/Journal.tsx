@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   date,
+  stamp,
   presence,
   request,
   type State,
@@ -108,9 +109,11 @@ export function Book({
 export function Journal({
   data,
   open,
+  openTask,
 }: {
   data: State
   open: (l: Lesson) => void
+  openTask: (id: number) => void
 }) {
   const [subject, choose] = useState('')
   const student = data.profile.role === 'student'
@@ -122,47 +125,77 @@ export function Journal({
     )
     .reverse()
   const lessons = all.filter((l) => !subject || subject === l.subject)
+  const graded = data.tasks.filter((t) =>
+    t.results.some((r) => r.grade !== null),
+  )
+  const homework = graded.filter((t) => !subject || subject === t.subject)
   return (
-    <div className="panel">
-      <div className="row">
-        <h2>{student ? 'Мои оценки' : 'Занятия группы'}</h2>
-        <select
-          aria-label="Дисциплина"
-          value={subject}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">Все предметы</option>
-          {[...new Set(all.map((l) => l.subject))].map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </div>
-      {!lessons.length && <p>Нет занятий</p>}
-      {lessons.map((l) => {
-        const marks = data.marks.filter((m) => m.lesson === l.id)
-        const m = marks[0]
-        return (
-          <div key={l.id} className="record">
-            <span>
-              {date(l.day)}
-              <small>{l.start}</small>
-            </span>
-            <b>
-              {l.subject}
-              <small>{l.teacher}</small>
-            </b>
-            {student ? (
+    <>
+      {!!homework.length && (
+        <section className="panel bookGrades">
+          <h2>Оценки за задания</h2>
+          {homework.map((t) => (
+            <button key={t.id} className="row" onClick={() => openTask(t.id)}>
               <span>
-                {presence[m?.presence || '']} <strong>{m?.grade ?? '—'}</strong>
+                {t.title}
+                <small>
+                  {t.subject} · {stamp(t.due)}
+                </small>
               </span>
-            ) : (
-              <button onClick={() => open(l)}>
-                Журнал · {marks.length}/{data.students.length}
-              </button>
+              <strong>
+                {student
+                  ? t.results[0].grade + ' / 100'
+                  : 'Оценено · ' +
+                    t.results.filter((r) => r.grade !== null).length}
+              </strong>
+            </button>
+          ))}
+        </section>
+      )}
+      <div className="panel">
+        <div className="row">
+          <h2>{student ? 'Мои оценки' : 'Занятия группы'}</h2>
+          <select
+            aria-label="Дисциплина"
+            value={subject}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">Все предметы</option>
+            {[...new Set([...all, ...graded].map((l) => l.subject))].map(
+              (s) => (
+                <option key={s}>{s}</option>
+              ),
             )}
-          </div>
-        )
-      })}
-    </div>
+          </select>
+        </div>
+        {!lessons.length && <p>Нет занятий</p>}
+        {lessons.map((l) => {
+          const marks = data.marks.filter((m) => m.lesson === l.id)
+          const m = marks[0]
+          return (
+            <div key={l.id} className="record">
+              <span>
+                {date(l.day)}
+                <small>{l.start}</small>
+              </span>
+              <b>
+                {l.subject}
+                <small>{l.teacher}</small>
+              </b>
+              {student ? (
+                <span>
+                  {presence[m?.presence || '']}{' '}
+                  <strong>{m?.grade ?? '—'}</strong>
+                </span>
+              ) : (
+                <button onClick={() => open(l)}>
+                  Журнал · {marks.length}/{data.students.length}
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </>
   )
 }

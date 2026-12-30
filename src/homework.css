@@ -1,0 +1,404 @@
+.accountButtons {
+  gap: 18px;
+}
+.bell {
+  position: relative;
+  padding: 9px;
+  border-radius: 50%;
+  color: #4b5879;
+}
+.bell span {
+  position: absolute;
+  right: -7px;
+  top: -6px;
+  background: #e0445e;
+  color: white;
+  border: 2px solid white;
+  font-weight: 800;
+  font-size: 10px;
+  min-width: 20px;
+  padding: 1px 4px;
+  border-radius: 20px;
+}
+.homework,
+.worklink,
+.message,
+.bookGrades button,
+.quicktasks {
+  overflow-wrap: anywhere;
+}
+.homework > div,
+.homework form,
+.homework label,
+.homework select,
+.homework input,
+.homework textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.homework textarea {
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  line-height: 1.6;
+  font-family: inherit;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  width: 100%;
+}
+.homework .prose {
+  white-space: pre-wrap;
+  color: #334365;
+  font-size: 14px;
+}
+.homework .info {
+  padding: 12px;
+  background: #f3f6fc;
+  border-radius: 10px;
+}
+.taskfilters {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.segments {
+  display: flex;
+  gap: 4px;
+  background: #e9edf6;
+  border-radius: 13px;
+  padding: 4px;
+}
+.segments button,
+.stack .segments button {
+  border: none;
+  background: none;
+  color: #55617a;
+  font-size: 13px;
+  padding: 9px 14px;
+  min-height: auto;
+}
+.segments button[aria-pressed='true'],
+.stack .segments button[aria-pressed='true'] {
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 1px 4px #17264e12;
+}
+.taskcard {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 14px;
+}
+.taskcard:hover {
+  box-shadow: 0 4px 12px #4454de0d;
+}
+.taskcard > b {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  margin: 14px 0 5px;
+}
+.taskcard > p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.discipline,
+.taskmeta span,
+.deadline,
+.checkline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.discipline {
+  font-weight: 750;
+  color: var(--blue);
+}
+.taskmeta {
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.taskmeta span:first-child {
+  margin-right: auto;
+}
+.taskmeta svg,
+.deadline svg,
+.workfile svg {
+  width: 17px;
+  height: 17px;
+}
+.pill {
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 750;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.green,
+.feedback {
+  background: #e5f8f2;
+  color: #136756;
+}
+.blue {
+  color: #4251c9;
+  background: #edf0ff;
+}
+.orange {
+  color: #955011;
+  background: #fff0d8;
+}
+.red {
+  color: #ad2c42;
+  background: #ffedf0;
+}
+.grey {
+  background: #eff2f8;
+  color: #5b6981;
+}
+.workload {
+  background: #d9f6ee;
+}
+.workload p {
+  color: #486866;
+}
+.worknumbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 16px 0;
+}
+.worknumbers span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #3b5863;
+}
+.worknumbers b {
+  font-size: 30px;
+  color: #1b4356;
+}
+.quicktasks {
+  margin-top: 18px;
+}
+.quicktasks button,
+.bookGrades button {
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+  width: 100%;
+  border-radius: 0;
+  justify-content: space-between;
+}
+.quicktasks button:last-child,
+.bookGrades button:last-child {
+  border: none;
+  padding-bottom: 0;
+}
+.bookGrades {
+  margin-bottom: 18px;
+}
+.bookGrades strong {
+  color: #136756;
+  white-space: nowrap;
+}
+.deadline {
+  color: var(--muted);
+  font-size: 13px;
+}
+.homework .checkline input {
+  width: 17px;
+  height: 17px;
+}
+.stack .uploadwork input {
+  padding: 9px;
+  font-size: 13px;
+}
+.uploadwork input::file-selector-button {
+  font: inherit;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: #edf0ff;
+  color: var(--blue);
+  cursor: pointer;
+}
+.response {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  background: #f6f8fc;
+  border-radius: 14px;
+  padding: 16px;
+}
+.response .row {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.feedback {
+  padding: 12px;
+  width: 100%;
+  border-radius: 12px;
+}
+.feedback p {
+  margin-top: 6px;
+}
+.workfile {
+  max-width: 100%;
+  font-size: 13px;
+}
+.roster {
+  max-height: 235px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.roster button {
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+  margin-bottom: 5px;
+}
+.roster .picked {
+  border-color: #98a5fe;
+  background: #f5f6ff;
+}
+.homework summary {
+  padding: 10px 0;
+  color: var(--muted);
+}
+.inbox.stack {
+  gap: 8px;
+}
+.inbox > .row {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.message {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  padding: 13px;
+  gap: 13px;
+  flex-shrink: 0;
+}
+.message > span {
+  flex: 1;
+}
+.message.unread {
+  background: #f1f4ff;
+}
+.message.unread b:before {
+  content: '';
+  display: inline-block;
+  background: var(--blue);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.message p {
+  margin: 5px 0;
+  color: #4e5d7a;
+}
+.message > svg {
+  color: var(--muted);
+}
+.message:not(.unread) i {
+  color: #687790;
+  background: #eff2f7;
+}
+@media (max-width: 1150px) {
+  header nav {
+    gap: 12px;
+  }
+  header .profile span {
+    display: none;
+  }
+}
+@media (max-width: 920px) {
+  header nav button svg {
+    display: none;
+  }
+  .accountButtons {
+    gap: 10px;
+  }
+}
+@media (max-width: 800px) {
+  header .wrap {
+    gap: 8px;
+  }
+  header nav {
+    gap: 3px;
+    justify-content: space-between;
+  }
+  header nav button {
+    padding-inline: 1px;
+    font-size: clamp(11px, 3.4vw, 14px);
+  }
+  .taskcard > b {
+    font-size: 17px;
+  }
+  .taskmeta {
+    font-size: 12px;
+  }
+  .segments button,
+  .stack .segments button {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+  .taskfilters select {
+    max-width: 100%;
+    width: 100%;
+    padding: 10px;
+  }
+  .taskfilters .segments {
+    width: 100%;
+  }
+  .taskfilters .segments button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .message {
+    padding: 10px;
+    gap: 9px;
+  }
+  .message i {
+    width: 32px;
+    height: 32px;
+  }
+  .message > svg {
+    display: none;
+  }
+  .stack .roster .row {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 410px) {
+  .taskmeta > svg {
+    display: none;
+  }
+  .taskmeta {
+    gap: 6px;
+  }
+  .taskmeta span {
+    width: 100%;
+  }
+  .accountButtons .profile svg {
+    display: none;
+  }
+  .accountButtons {
+    gap: 13px;
+  }
+}

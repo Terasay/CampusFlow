@@ -1,6 +1,12 @@
 import express from 'express'
 import { mkdirSync } from 'node:fs'
 import { accounts, admin } from './accounts.mjs'
+import { homework, tasksFor } from './homework.mjs'
+import {
+  notifications,
+  scheduleNotice,
+  journalNotice,
+} from './notifications.mjs'
 import { pathToFileURL } from 'node:url'
 import {
   dateAt,
@@ -9,27 +15,28 @@ import {
   openDatabase,
   publish,
   requireValid,
+  transaction,
 } from './db.mjs'
 import { scan, parseSheet, spreadsheet } from './import.mjs'
 
 export function application(db) {
   const app = express()
-  app.use(
-    '/api',
-    (req, res, next) => {
-      res.set('Cache-Control', 'no-store')
-      requireValid(
-        ['localhost', '127.0.0.1'].includes(req.hostname),
-        'Локальный доступ',
-        403,
-      )
-      if (req.method !== 'GET')
-        requireValid(req.get('x-campus') === '1', 'Доступ закрыт', 403)
-      next()
-    },
-    express.json(),
-  )
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    requireValid(
+      ['localhost', '127.0.0.1'].includes(req.hostname),
+      'Локальный доступ',
+      403,
+    )
+    if (req.method !== 'GET')
+      requireValid(req.get('x-campus') === '1', 'Доступ закрыт', 403)
+    next()
+  })
+  app.use('/api/homework', express.json({ limit: '8mb' }))
+  app.use('/api', express.json())
   accounts(app, db)
+  homework(app, db)
+  notifications(app, db)
   app.get('/api/state', (req, res) => {
     const school = req.school.id
     const p = req.profile
@@ -76,6 +83,7 @@ export function application(db) {
       kinds,
       students,
       lessons,
+      tasks: tasksFor(db, school, cohort, p),
       marks,
       members,
       today: dateAt(),
@@ -99,13 +107,13 @@ export function application(db) {
       'У пары есть записи в журнале',
       409,
     )
-    requireValid(
-      db
-        .prepare('DELETE FROM lessons WHERE id=? AND school=?')
-        .run(req.params.id, req.school.id).changes,
-      'Пара не найдена',
-      404,
-    )
+    transaction(db, () => {
+      const old = db
+        .prepare('DELETE FROM lessons WHERE id=? AND school=? RETURNING *')
+        .get(req.params.id, req.school.id)
+      requireValid(old, 'Пара не найдена', 404)
+      scheduleNotice(db, req.school.id, [], old)
+    })
     res.json(true)
   })
   app.post('/api/marks', (req, res) => {
@@ -138,9 +146,14 @@ export function application(db) {
         ),
       'Проверьте оценки и посещаемость',
     )
-    db.exec('BEGIN')
-    try {
+    transaction(db, () => {
       for (const e of entries) {
+        const previous = db
+          .prepare(
+            'SELECT grade,presence FROM marks WHERE lesson=? AND student=?',
+          )
+          .get(lesson, e.student)
+        journalNotice(db, l, e, previous)
         if (e.grade === null && !e.presence)
           db.prepare('DELETE FROM marks WHERE lesson=? AND student=?').run(
             lesson,
@@ -154,11 +167,7 @@ export function application(db) {
             e.presence,
           )
       }
-      db.exec('COMMIT')
-    } catch (e) {
-      db.exec('ROLLBACK')
-      throw e
-    }
+    })
     res.json(true)
   })
   app.get('/api/export', admin, async (req, res) => {

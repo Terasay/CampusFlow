@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   CalendarDays,
+  ClipboardList,
   BookOpen,
   ChartNoAxesCombined,
   ChevronLeft,
@@ -33,8 +34,17 @@ import { Book, Journal } from './Journal'
 
 import { Access, ProfilePanel, Manage } from './Access'
 import { type Account } from './model'
-const pages = ['Расписание', 'Журнал', 'Статистика']
-const nav = [CalendarDays, BookOpen, ChartNoAxesCombined]
+import {
+  AssignmentForm,
+  HomeworkBoard,
+  TaskDetails,
+  teachable,
+  taskStatus,
+} from './Homework'
+import { BellButton, Inbox, useInbox, type Notice } from './Inbox'
+import { stamp } from './model'
+const pages = ['Расписание', 'Журнал', 'Задания', 'Статистика']
+const nav = [CalendarDays, BookOpen, ClipboardList, ChartNoAxesCombined]
 const icons = [CodeXml, Database, Network, Languages, Sigma, Workflow]
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const initials = (name: string) =>
@@ -44,7 +54,12 @@ const initials = (name: string) =>
     .map((s) => s[0])
     .join('')
 function Stats({ data, short = false }: { data: State; short?: boolean }) {
-  const grades = data.marks.filter((m) => m.grade !== null)
+  const grades = [
+    ...data.marks,
+    ...data.tasks.flatMap((t) =>
+      t.results.map((r) => ({ subject: t.subject, grade: r.grade })),
+    ),
+  ].filter((m) => m.grade !== null)
   const visits = data.marks.filter((m) => m.presence)
   const avg = (ms: typeof grades) =>
     ms.length
@@ -103,12 +118,21 @@ function App({ account }: { account: Account }) {
   const [page, go] = useState(0)
   const [modal, show] = useState('')
   const [lesson, pick] = useState<Lesson>()
+  const [taskId, setTaskId] = useState<number>()
+  const [reviewStudent, setReviewStudent] = useState<number>()
   const [alert, warn] = useState('')
   const [notice, notify] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+  const latest = useRef(0)
+  const inbox = useInbox(
+    data?.profile.role === 'admin' ? undefined : data?.profile.id,
+    () => refresh(),
+  )
   async function refresh(group = data?.cohort || '') {
+    const id = ++latest.current
     try {
       const result = await request('state?group=' + encodeURIComponent(group))
+      if (id !== latest.current) return
       if (
         result.school.id !== account.school ||
         result.profile.role !==
@@ -120,7 +144,9 @@ function App({ account }: { account: Account }) {
       set(result)
       select((d) => d || result.today)
       warn('')
+      return result as State
     } catch (e) {
+      if (id !== latest.current) return
       warn((e as Error).message)
     }
   }
@@ -128,8 +154,10 @@ function App({ account }: { account: Account }) {
     refresh()
   }, [])
   useEffect(() => {
-    if (modal) dialog.current?.showModal()
-    else dialog.current?.close()
+    if (modal) {
+      dialog.current?.showModal()
+      dialog.current?.scrollTo(0, 0)
+    } else dialog.current?.close()
     warn('')
   }, [modal])
   useEffect(() => {
@@ -147,6 +175,28 @@ function App({ account }: { account: Account }) {
     )
   const { profile, cohort, today, lessons } = data
   const admin = profile.role === 'admin'
+  const student = profile.role === 'student'
+  const pending = data.tasks.filter((t) => taskStatus(t, student).active)
+  const available = teachable(data)
+  function openTask(id: number, studentId?: number) {
+    setReviewStudent(studentId)
+    setTaskId(id)
+    show('Домашнее задание')
+  }
+  async function visit(n: Notice) {
+    const fresh = await refresh(n.cohort)
+    if (!fresh) return
+    show('')
+    if (n.task) {
+      go(2)
+      openTask(n.task, n.student ?? undefined)
+    } else if (n.kind === 'journal') {
+      go(1)
+    } else {
+      go(0)
+      if (n.day) select(n.day)
+    }
+  }
   const week = Array.from({ length: 7 }, (_, i) =>
     shift(day, i - ((new Date(day).getUTCDay() + 6) % 7)),
   )
@@ -198,20 +248,31 @@ function App({ account }: { account: Account }) {
               )
             })}
           </nav>
-          <button className="profile" onClick={() => show('Профиль')}>
-            <i>{initials(profile.name)}</i>
-            <span>
-              {profile.name}
-              <small>{roles[profile.role]}</small>
-            </span>
-            <ChevronsUpDown />
-          </button>
+          <div className="actions accountButtons">
+            {!admin && (
+              <BellButton
+                count={inbox.batch?.unread || 0}
+                open={() => {
+                  inbox.load()
+                  show('Уведомления')
+                }}
+              />
+            )}
+            <button className="profile" onClick={() => show('Профиль')}>
+              <i>{initials(profile.name)}</i>
+              <span>
+                {profile.name}
+                <small>{roles[profile.role]}</small>
+              </span>
+              <ChevronsUpDown />
+            </button>
+          </div>
         </div>
       </header>
       <main className="wrap">
         <div className="row heading">
           <div>
-            <h1>{pages[page]}</h1>
+            <h1>{page === 2 ? 'Домашние задания' : pages[page]}</h1>
             <div className="sub">
               <Users />
               {profile.role === 'student' ? (
@@ -230,12 +291,26 @@ function App({ account }: { account: Account }) {
               <span>{data.school.name}</span>
             </div>
           </div>
-          {admin && (
+          {(admin || (page === 2 && available.length > 0)) && (
             <div className="actions">
-              <button onClick={() => show('Управление')}>
-                <Users />
-                Управление
-              </button>
+              {admin && (
+                <button onClick={() => show('Управление')}>
+                  <Users />
+                  Управление
+                </button>
+              )}
+              {page === 2 && available.length > 0 && (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    pick(undefined)
+                    show('Новое задание')
+                  }}
+                >
+                  <Plus />
+                  Создать задание
+                </button>
+              )}
               {page === 0 && data.instructors.length > 0 && (
                 <>
                   <button onClick={() => show('Импорт расписания')}>
@@ -404,6 +479,22 @@ function App({ account }: { account: Account }) {
                   </small>
                 </button>
               )}
+              {!!pending.length && (
+                <section className="panel quicktasks">
+                  <h2>
+                    {student ? 'К сдаче' : 'На проверку'} · {pending.length}
+                  </h2>
+                  {pending.slice(0, 3).map((t) => (
+                    <button key={t.id} onClick={() => openTask(t.id)}>
+                      <span>
+                        {t.title}
+                        <small>{student ? stamp(t.due) : t.subject}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                </section>
+              )}
               <Stats data={data} short />
               {admin && (
                 <a
@@ -420,8 +511,11 @@ function App({ account }: { account: Account }) {
           <Journal
             key={cohort}
             data={data}
+            openTask={openTask}
             open={(l) => open(l, 'Журнал пары')}
           />
+        ) : page === 2 ? (
+          <HomeworkBoard key={cohort} data={data} open={openTask} />
         ) : (
           <Stats data={data} />
         )}
@@ -435,7 +529,34 @@ function App({ account }: { account: Account }) {
           </button>
         </div>
         {modal === 'Профиль' && <ProfilePanel account={account} />}
-        {modal === 'Управление' && <Manage data={data} refresh={refresh} />}
+        {modal === 'Уведомления' && <Inbox inbox={inbox} visit={visit} />}
+        {modal === 'Новое задание' && (
+          <AssignmentForm
+            data={data}
+            lesson={lesson?.id}
+            done={(msg) => {
+              go(2)
+              done(msg)
+            }}
+          />
+        )}
+        {modal === 'Домашнее задание' && taskId && (
+          <TaskDetails
+            key={taskId}
+            id={taskId}
+            reviewStudent={reviewStudent}
+            data={data}
+            done={done}
+          />
+        )}
+        {modal === 'Управление' && (
+          <Manage
+            data={data}
+            refresh={async (group) => {
+              await refresh(group)
+            }}
+          />
+        )}
         {(modal === 'Новая пара' ||
           modal === 'Импорт расписания' ||
           modal === 'Перенести пару') && (
@@ -466,7 +587,26 @@ function App({ account }: { account: Account }) {
             <p>
               {lesson.teacher} · Ауд. {lesson.room} · {lesson.cohort}
             </p>
+            {data.tasks
+              .filter((t) => t.lesson === lesson.id)
+              .map((t) => (
+                <button
+                  key={t.id}
+                  className="worklink"
+                  onClick={() => openTask(t.id)}
+                >
+                  <ClipboardList />
+                  {t.title}
+                  <ChevronRight />
+                </button>
+              ))}
             <div className="row" style={{ flexWrap: 'wrap' }}>
+              {available.some((l) => l.id === lesson.id) && (
+                <button onClick={() => show('Новое задание')}>
+                  <Plus />
+                  Задание
+                </button>
+              )}
               {admin && (
                 <>
                   <button onClick={() => show('Перенести пару')}>
@@ -488,6 +628,9 @@ function App({ account }: { account: Account }) {
         )}
         {lesson && modal === 'Удалить пару?' && (
           <>
+            {data.tasks.some((t) => t.lesson === lesson.id) && (
+              <p>Задания и ответы останутся в разделе «Задания».</p>
+            )}
             <p>
               {lesson.subject} · {date(lesson.day)} · {lesson.start}
             </p>

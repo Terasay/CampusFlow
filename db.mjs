@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { scheduleNotice } from './notifications.mjs'
 
 export const dateAt = (n = 0) =>
   new Date(Date.now() + 5 * 3600000 + n * 86400000).toISOString().slice(0, 10)
@@ -17,7 +18,43 @@ export function openDatabase(file) {
  CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY,cohort TEXT NOT NULL,day TEXT,start TEXT,end TEXT,subject TEXT,teacher TEXT NOT NULL,room TEXT,kind TEXT,school INTEGER NOT NULL REFERENCES schools,FOREIGN KEY(school,cohort) REFERENCES cohorts);
  CREATE INDEX IF NOT EXISTS timetable ON lessons(school,cohort,day,start);
  CREATE TABLE IF NOT EXISTS marks(lesson INTEGER REFERENCES lessons,student INTEGER REFERENCES members,grade INTEGER,presence TEXT,PRIMARY KEY(lesson,student));`)
+  db.exec(`
+ CREATE TABLE IF NOT EXISTS homework(
+   id INTEGER PRIMARY KEY,school INTEGER NOT NULL REFERENCES schools,cohort TEXT NOT NULL,
+   teacher INTEGER NOT NULL REFERENCES members,subject TEXT NOT NULL,lesson INTEGER REFERENCES lessons ON DELETE SET NULL,
+   title TEXT NOT NULL,description TEXT NOT NULL,due INTEGER NOT NULL,updated INTEGER NOT NULL,
+   closed INTEGER NOT NULL DEFAULT 0,version INTEGER NOT NULL DEFAULT 1,
+   FOREIGN KEY(school,cohort) REFERENCES cohorts);
+ CREATE INDEX IF NOT EXISTS assignments_by_group ON homework(school,cohort,due);
+ CREATE TABLE IF NOT EXISTS work(
+   id INTEGER PRIMARY KEY,task INTEGER NOT NULL REFERENCES homework,student INTEGER NOT NULL REFERENCES members,
+   answer TEXT NOT NULL,submitted INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'submitted',
+   feedback TEXT,grade INTEGER CHECK(grade BETWEEN 0 AND 100),reviewed INTEGER);
+ CREATE INDEX IF NOT EXISTS submissions ON work(task,student,id DESC);
+ CREATE VIEW IF NOT EXISTS latest_work AS SELECT w.* FROM work w
+   WHERE NOT EXISTS(SELECT 1 FROM work n WHERE n.task=w.task AND n.student=w.student AND n.id>w.id);
+ CREATE TABLE IF NOT EXISTS attachments(
+   id INTEGER PRIMARY KEY,task INTEGER NOT NULL REFERENCES homework,work INTEGER UNIQUE REFERENCES work,
+   name TEXT NOT NULL,content BLOB NOT NULL);
+ CREATE UNIQUE INDEX IF NOT EXISTS assignment_file ON attachments(task) WHERE work IS NULL;
+ CREATE TABLE IF NOT EXISTS notices(
+   id INTEGER PRIMARY KEY,member INTEGER NOT NULL REFERENCES members,kind TEXT NOT NULL,
+   title TEXT NOT NULL,message TEXT NOT NULL,cohort TEXT NOT NULL,task INTEGER REFERENCES homework,
+   created INTEGER NOT NULL,seen INTEGER NOT NULL DEFAULT 0,dedupe TEXT,day TEXT,student INTEGER REFERENCES members,UNIQUE(member,dedupe));
+ CREATE INDEX IF NOT EXISTS inbox ON notices(member,id DESC);
+ CREATE INDEX IF NOT EXISTS unread ON notices(member) WHERE seen=0;`)
   return db
+}
+export function transaction(db, operation) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = operation()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }
 export function directory(db, school) {
   const groups = db
@@ -45,10 +82,10 @@ export function publish(db, school, rows, replaceId = null) {
     Array.isArray(rows) && rows.length && rows.length <= 100,
     'Допустимо от 1 до 100 пар',
   )
-  db.exec('BEGIN IMMEDIATE')
-  try {
+  transaction(db, () => {
+    let old
     if (replaceId !== null) {
-      const old = db
+      old = db
         .prepare('SELECT * FROM lessons WHERE id=? AND school=?')
         .get(replaceId, school)
       requireValid(
@@ -60,7 +97,12 @@ export function publish(db, school, rows, replaceId = null) {
         'Сначала уберите отметки из журнала этой пары',
         409,
       )
-      db.prepare('DELETE FROM lessons WHERE id=?').run(replaceId)
+      requireValid(
+        (old.subject === rows[0].subject && old.teacher === rows[0].teacher) ||
+          !db.prepare('SELECT 1 FROM homework WHERE lesson=?').get(replaceId),
+        'К паре привязано задание. Нельзя сменить предмет или преподавателя',
+        409,
+      )
     }
     for (const [index, r] of rows.entries()) {
       const fail = (message) => 'Строка ' + (index + 1) + '. ' + message
@@ -91,9 +133,9 @@ export function publish(db, school, rows, replaceId = null) {
       const room = r.room.trim().toLowerCase()
       const conflict = db
         .prepare(
-          'SELECT * FROM lessons WHERE school=? AND day=? AND start<? AND end>?',
+          'SELECT * FROM lessons WHERE school=? AND day=? AND start<? AND end>? AND id IS NOT ?',
         )
-        .all(school, r.day, r.end, r.start)
+        .all(school, r.day, r.end, r.start, replaceId)
         .find(
           (v) =>
             v.cohort === r.cohort ||
@@ -118,8 +160,7 @@ export function publish(db, school, rows, replaceId = null) {
           ),
           409,
         )
-      db.prepare('INSERT INTO lessons VALUES(?,?,?,?,?,?,?,?,?,?)').run(
-        replaceId,
+      const fields = [
         r.cohort,
         r.day,
         r.start,
@@ -128,12 +169,17 @@ export function publish(db, school, rows, replaceId = null) {
         r.teacher,
         r.room.trim(),
         r.kind,
-        school,
-      )
+      ]
+      if (old)
+        db.prepare(
+          'UPDATE lessons SET cohort=?,day=?,start=?,end=?,subject=?,teacher=?,room=?,kind=? WHERE id=? AND school=?',
+        ).run(...fields, replaceId, school)
+      else
+        db.prepare('INSERT INTO lessons VALUES(NULL,?,?,?,?,?,?,?,?,?)').run(
+          ...fields,
+          school,
+        )
     }
-    db.exec('COMMIT')
-  } catch (e) {
-    db.exec('ROLLBACK')
-    throw e
-  }
+    scheduleNotice(db, school, rows, old)
+  })
 }

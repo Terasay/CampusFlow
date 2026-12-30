@@ -41,6 +41,55 @@ export type Profile = {
   id?: number
 }
 export type Entry = { student: number; presence: string; grade: number | null }
+export type Result = {
+  student: number
+  grade: number | null
+  status: 'submitted' | 'returned' | 'graded'
+  submitted: number
+  reviewed: number | null
+}
+export type Homework = {
+  id: number
+  version: number
+  cohort: string
+  lesson: number | null
+  instructor: string
+  subject: string
+  title: string
+  description: string
+  due: number
+  closed: number
+}
+export type Task = Homework & { results: Result[] }
+export type Work = Result & {
+  id: number
+  name: string
+  answer: string
+  feedback: string | null
+  attachment: number | null
+  filename: string | null
+}
+export type Details = {
+  task: Homework
+  file?: { id: number; name: string }
+  history: Work[]
+}
+export const localTime = (ms: number) =>
+  new Date(ms + 5 * 3600000).toISOString().slice(0, 16)
+export const stamp = (ms: number) => {
+  const [day, time] = localTime(ms).split('T')
+  return (
+    date(day, {
+      day: 'numeric',
+      month: 'short',
+      ...(day.slice(0, 4) !== localTime(Date.now()).slice(0, 4)
+        ? { year: 'numeric' }
+        : {}),
+    }) +
+    ' · ' +
+    time
+  )
+}
 export type State = {
   today: string
   profile: Profile
@@ -53,6 +102,7 @@ export type State = {
   kinds: string[]
   students: { id: number; name: string }[]
   lessons: Lesson[]
+  tasks: Task[]
   marks: (Entry & { lesson: number; subject: string; day: string })[]
 }
 export const roles = {
