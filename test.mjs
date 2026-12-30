@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import ExcelJS from 'exceljs'
 import { openDatabase, publish, dateAt, kinds } from './db.mjs'
 import { parseSheet, spreadsheet, readLines } from './import.mjs'
 const groups = ['ИС-1', 'ИС-2'],
@@ -74,4 +75,44 @@ test('Распознавание печатной строки', () => {
 test('Экспорт и чтение Excel', async () => {
   const { cohort, ...fields } = row
   assert.deepEqual((await parseSheet(await spreadsheet([row]))).rows, [fields])
+})
+test('Импорт строк расписания на казахском и английском', () => {
+  const { start, end } = row
+  assert.deepEqual(
+    readLines(
+      '09:00 – 10:20 Қазақ тілі Әлия Өмірбек 302\n09:00 – 10:20 English A. Kim Room 302B',
+      ['Әлия Өмірбек', 'A. Kim'],
+    ),
+    [
+      {
+        start,
+        end,
+        subject: 'Қазақ тілі',
+        teacher: 'Әлия Өмірбек',
+        room: '302',
+      },
+      { start, end, subject: 'English', teacher: 'A. Kim', room: '302B' },
+    ],
+  )
+})
+test('Перевод Excel сохраняет названия предметов, преподавателей и типы пар', async () => {
+  const { cohort, ...fields } = row
+  const lessons = kinds.map((kind) => ({
+    ...fields,
+    kind,
+    subject: 'Расписание',
+    teacher: 'Әлия Өмірбек',
+  }))
+  for (const [lang, name, date, lecture] of [
+    ['kk', 'Кесте', 'Күні', 'Дәріс'],
+    ['en', 'Schedule', 'Date', 'Lecture'],
+  ]) {
+    const buffer = await spreadsheet(lessons, lang)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(buffer)
+    const sheet = workbook.getWorksheet(name)
+    assert.equal(sheet.getCell('A1').text, date)
+    assert.equal(sheet.getCell('G2').text, lecture)
+    assert.deepEqual((await parseSheet(buffer)).rows, lessons)
+  }
 })

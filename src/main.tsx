@@ -1,3 +1,4 @@
+import { useLocale, LocaleProvider, Preferences } from './Locale'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -28,7 +29,7 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import './style.css'
-import { request, date, shift, roles, type State, type Lesson } from './model'
+import { request, shift, roles, type State, type Lesson } from './model'
 import Editor from './Editor'
 import { Book, Journal } from './Journal'
 
@@ -42,7 +43,8 @@ import {
   taskStatus,
 } from './Homework'
 import { BellButton, Inbox, useInbox, type Notice } from './Inbox'
-import { stamp } from './model'
+import './theme.css'
+
 const pages = ['Расписание', 'Журнал', 'Задания', 'Статистика']
 const nav = [CalendarDays, BookOpen, ClipboardList, ChartNoAxesCombined]
 const icons = [CodeXml, Database, Network, Languages, Sigma, Workflow]
@@ -54,6 +56,8 @@ const initials = (name: string) =>
     .map((s) => s[0])
     .join('')
 function Stats({ data, short = false }: { data: State; short?: boolean }) {
+  const { tr, numberLocale } = useLocale()
+
   const grades = [
     ...data.marks,
     ...data.tasks.flatMap((t) =>
@@ -61,6 +65,10 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
     ),
   ].filter((m) => m.grade !== null)
   const visits = data.marks.filter((m) => m.presence)
+  const formatScore = (n: string) =>
+    n === '—'
+      ? n
+      : Number(n).toLocaleString(numberLocale, { minimumFractionDigits: 1 })
   const avg = (ms: typeof grades) =>
     ms.length
       ? (ms.reduce((n, m) => n + (m.grade || 0), 0) / ms.length).toFixed(1)
@@ -69,17 +77,17 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
     <div className="panel stats">
       <h2>
         {data.profile.role === 'student'
-          ? 'Мои результаты'
+          ? tr('Мои результаты')
           : data.profile.role === 'teacher'
-            ? 'Мои занятия'
-            : 'По группе'}
+            ? tr('Мои занятия')
+            : tr('По группе')}
       </h2>
       <div className="row">
-        <span>Средний балл</span>
-        <b>{avg(grades)}</b>
+        <span>{tr('Средний балл')}</span>
+        <b>{formatScore(avg(grades))}</b>
       </div>
       <div className="row">
-        <span>Посещаемость</span>
+        <span>{tr('Посещаемость')}</span>
         <b>
           {visits.length
             ? Math.round(
@@ -90,19 +98,19 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
         </b>
       </div>
       <div className="row">
-        <span>Оценок</span>
+        <span>{tr('Оценок')}</span>
         <b>{grades.length}</b>
       </div>
       {!short && (
         <>
-          <h2>Средний балл по предметам</h2>
+          <h2>{tr('Средний балл по предметам')}</h2>
           {[...new Set(grades.map((m) => m.subject))].map((s) => {
             const value = avg(grades.filter((m) => m.subject === s))
             return (
               <div className="row" key={s}>
                 <span>{s}</span>
                 <meter value={Number(value)} max="100" />
-                <b>{value}</b>
+                <b>{formatScore(value)}</b>
               </div>
             )
           })}
@@ -113,6 +121,8 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
 }
 
 function App({ account }: { account: Account }) {
+  const { tr, date, stamp, classes, language, errorText } = useLocale()
+
   const [data, set] = useState<State>()
   const [day, select] = useState('')
   const [page, go] = useState(0)
@@ -169,8 +179,10 @@ function App({ account }: { account: Account }) {
   if (!data)
     return (
       <main>
-        {alert || 'Загрузка…'}
-        {alert && <button onClick={() => location.reload()}>Обновить</button>}
+        {errorText(alert) || tr('Загрузка…')}
+        {alert && (
+          <button onClick={() => location.reload()}>{tr('Обновить')}</button>
+        )}
       </main>
     )
   const { profile, cohort, today, lessons } = data
@@ -243,12 +255,13 @@ function App({ account }: { account: Account }) {
                   onClick={() => go(i)}
                 >
                   <Icon />
-                  {title}
+                  {tr(title)}
                 </button>
               )
             })}
           </nav>
           <div className="actions accountButtons">
+            <Preferences />
             {!admin && (
               <BellButton
                 count={inbox.batch?.unread || 0}
@@ -262,7 +275,7 @@ function App({ account }: { account: Account }) {
               <i>{initials(profile.name)}</i>
               <span>
                 {profile.name}
-                <small>{roles[profile.role]}</small>
+                <small>{tr(roles[profile.role])}</small>
               </span>
               <ChevronsUpDown />
             </button>
@@ -272,14 +285,14 @@ function App({ account }: { account: Account }) {
       <main className="wrap">
         <div className="row heading">
           <div>
-            <h1>{page === 2 ? 'Домашние задания' : pages[page]}</h1>
+            <h1>{page === 2 ? tr('Домашние задания') : tr(pages[page])}</h1>
             <div className="sub">
               <Users />
               {profile.role === 'student' ? (
                 cohort
               ) : (
                 <select
-                  aria-label="Группа"
+                  aria-label={tr('Группа')}
                   value={cohort}
                   onChange={(e) => refresh(e.target.value)}
                 >
@@ -296,7 +309,7 @@ function App({ account }: { account: Account }) {
               {admin && (
                 <button onClick={() => show('Управление')}>
                   <Users />
-                  Управление
+                  {tr('Управление')}
                 </button>
               )}
               {page === 2 && available.length > 0 && (
@@ -308,39 +321,40 @@ function App({ account }: { account: Account }) {
                   }}
                 >
                   <Plus />
-                  Создать задание
+                  {tr('Создать задание')}
                 </button>
               )}
               {page === 0 && data.instructors.length > 0 && (
                 <>
                   <button onClick={() => show('Импорт расписания')}>
                     <ScanLine />
-                    Импорт
+                    {tr('Импорт')}
                   </button>
                   <button
                     className="primary"
                     onClick={() => show('Новая пара')}
                   >
                     <Plus />
-                    Добавить пару
+                    {tr('Добавить пару')}
                   </button>
                 </>
               )}
             </div>
           )}
         </div>
-        {alert && !modal && <p role="alert">{alert}</p>}
+        {alert && !modal && <p role="alert">{errorText(alert)}</p>}
         {admin && data.instructors.length === 0 && (
           <section className="row panel setup">
             <div>
-              <h2>Добавьте первого преподавателя</h2>
+              <h2>{tr('Добавьте первого преподавателя')}</h2>
               <p>
-                После этого можно составить расписание вручную или загрузить его
-                из файла.
+                {tr(
+                  'После этого можно составить расписание вручную или загрузить его из файла.',
+                )}
               </p>
             </div>
             <button onClick={() => show('Управление')}>
-              Добавить преподавателя
+              {tr('Добавить преподавателя')}
             </button>
           </section>
         )}
@@ -357,14 +371,16 @@ function App({ account }: { account: Account }) {
                   </h2>
                   <div className="actions">
                     <button
-                      aria-label="Предыдущая неделя"
+                      aria-label={tr('Предыдущая неделя')}
                       onClick={() => select(shift(day, -7))}
                     >
                       <ChevronLeft />
                     </button>
-                    <button onClick={() => select(today)}>Сегодня</button>
+                    <button onClick={() => select(today)}>
+                      {tr('Сегодня')}
+                    </button>
                     <button
-                      aria-label="Следующая неделя"
+                      aria-label={tr('Следующая неделя')}
                       onClick={() => select(shift(day, 7))}
                     >
                       <ChevronRight />
@@ -381,7 +397,7 @@ function App({ account }: { account: Account }) {
                       }
                       onClick={() => select(d)}
                     >
-                      {weekdays[i]}
+                      {tr(weekdays[i])}
                       <b>{Number(d.slice(-2))}</b>
                       <div>
                         {lessons
@@ -403,19 +419,12 @@ function App({ account }: { account: Account }) {
                     month: 'long',
                   })}
                 </h2>
-                <span>
-                  {daily.length}{' '}
-                  {daily.length === 1
-                    ? 'пара'
-                    : daily.length > 1 && daily.length < 5
-                      ? 'пары'
-                      : 'пар'}
-                </span>
+                <span>{classes(daily.length)}</span>
               </div>
               {!daily.length && (
                 <div className="panel empty">
                   <CalendarCheck />
-                  <h2>На этот день пар нет</h2>
+                  <h2>{tr('На этот день пар нет')}</h2>
                 </div>
               )}
               {daily.map((l) => {
@@ -438,10 +447,10 @@ function App({ account }: { account: Account }) {
                           <UserRound />
                           {l.teacher}
                           <MapPin />
-                          Ауд. {l.room}
+                          {tr('Ауд.')} {l.room}
                         </small>
                       </div>
-                      <span>{l.kind}</span>
+                      <span>{tr(l.kind)}</span>
                       <ChevronRight />
                     </div>
                   </button>
@@ -460,29 +469,30 @@ function App({ account }: { account: Account }) {
                   <div className="row">
                     <span>
                       <Clock3 />
-                      Ближайшая пара
+                      {tr('Ближайшая пара')}
                     </span>
                     <ArrowUpRight />
                   </div>
                   <h2>{next.subject}</h2>
                   <b>
                     {next.day === today
-                      ? 'Сегодня'
+                      ? tr('Сегодня')
                       : next.day === shift(today, 1)
-                        ? 'Завтра'
+                        ? tr('Завтра')
                         : date(next.day)}{' '}
                     · {next.start} – {next.end}
                   </b>
                   <small>
                     <MapPin />
-                    Аудитория {next.room}
+                    {tr('Аудитория')} {next.room}
                   </small>
                 </button>
               )}
               {!!pending.length && (
                 <section className="panel quicktasks">
                   <h2>
-                    {student ? 'К сдаче' : 'На проверку'} · {pending.length}
+                    {student ? tr('К сдаче') : tr('На проверку')} ·{' '}
+                    {pending.length}
                   </h2>
                   {pending.slice(0, 3).map((t) => (
                     <button key={t.id} onClick={() => openTask(t.id)}>
@@ -499,10 +509,15 @@ function App({ account }: { account: Account }) {
               {admin && (
                 <a
                   className="export"
-                  href={'/api/export?group=' + encodeURIComponent(cohort)}
+                  href={
+                    '/api/export?lang=' +
+                    language +
+                    '&group=' +
+                    encodeURIComponent(cohort)
+                  }
                 >
                   <Download />
-                  Расписание в Excel
+                  {tr('Расписание в Excel')}
                 </a>
               )}
             </aside>
@@ -520,11 +535,11 @@ function App({ account }: { account: Account }) {
           <Stats data={data} />
         )}
       </main>
-      {notice && <div role="status">{notice}</div>}
+      {notice && <div role="status">{tr(notice)}</div>}
       <dialog ref={dialog} onCancel={() => show('')}>
         <div className="row modalhead">
-          <h2>{modal}</h2>
-          <button aria-label="Закрыть" onClick={() => show('')}>
+          <h2>{tr(modal)}</h2>
+          <button aria-label={tr('Закрыть')} onClick={() => show('')}>
             <X />
           </button>
         </div>
@@ -582,10 +597,11 @@ function App({ account }: { account: Account }) {
           <>
             <h2>{lesson.subject}</h2>
             <p>
-              {date(lesson.day)} · {lesson.start} – {lesson.end} · {lesson.kind}
+              {date(lesson.day)} · {lesson.start} – {lesson.end} ·{' '}
+              {tr(lesson.kind)}
             </p>
             <p>
-              {lesson.teacher} · Ауд. {lesson.room} · {lesson.cohort}
+              {lesson.teacher} {tr('· Ауд.')} {lesson.room} · {lesson.cohort}
             </p>
             {data.tasks
               .filter((t) => t.lesson === lesson.id)
@@ -604,23 +620,23 @@ function App({ account }: { account: Account }) {
               {available.some((l) => l.id === lesson.id) && (
                 <button onClick={() => show('Новое задание')}>
                   <Plus />
-                  Задание
+                  {tr('Задание')}
                 </button>
               )}
               {admin && (
                 <>
                   <button onClick={() => show('Перенести пару')}>
-                    Изменить
+                    {tr('Изменить')}
                   </button>
                   <button onClick={() => show('Удалить пару?')}>
                     <Trash2 />
-                    Удалить
+                    {tr('Удалить')}
                   </button>
                 </>
               )}
               {canGrade && (
                 <button className="primary" onClick={() => show('Журнал пары')}>
-                  Открыть журнал
+                  {tr('Открыть журнал')}
                 </button>
               )}
             </div>
@@ -629,7 +645,7 @@ function App({ account }: { account: Account }) {
         {lesson && modal === 'Удалить пару?' && (
           <>
             {data.tasks.some((t) => t.lesson === lesson.id) && (
-              <p>Задания и ответы останутся в разделе «Задания».</p>
+              <p>{tr('Задания и ответы останутся в разделе «Задания».')}</p>
             )}
             <p>
               {lesson.subject} · {date(lesson.day)} · {lesson.start}
@@ -644,15 +660,17 @@ function App({ account }: { account: Account }) {
                 }
               }}
             >
-              Подтвердить удаление
+              {tr('Подтвердить удаление')}
             </button>
           </>
         )}
-        {alert && <p role="alert">{alert}</p>}
+        {alert && <p role="alert">{errorText(alert)}</p>}
       </dialog>
     </>
   )
 }
 createRoot(document.getElementById('root')!).render(
-  <Access>{(account) => <App account={account} />}</Access>,
+  <LocaleProvider>
+    <Access>{(account) => <App account={account} />}</Access>
+  </LocaleProvider>,
 )

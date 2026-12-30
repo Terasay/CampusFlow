@@ -1,13 +1,6 @@
+import { useLocale } from './Locale'
 import { useState } from 'react'
-import {
-  date,
-  stamp,
-  presence,
-  request,
-  type State,
-  type Lesson,
-  type Entry,
-} from './model'
+import { presence, request, type State, type Lesson, type Entry } from './model'
 
 export function Book({
   data,
@@ -18,6 +11,8 @@ export function Book({
   lesson: Lesson
   done: () => void
 }) {
+  const { tr, date, errorText } = useLocale()
+
   const [error, setError] = useState('')
   const [entries, set] = useState<Entry[]>(
     data.students.map((s) => {
@@ -41,31 +36,32 @@ export function Book({
       </p>
       {!entries.length && (
         <p>
-          В группе пока нет студентов. Их добавляет администратор в разделе
-          «Управление».
+          {tr(
+            'В группе пока нет студентов. Их добавляет администратор в разделе «Управление».',
+          )}
         </p>
       )}
       <div className="register">
-        <small>Студент</small>
-        <small>Посещение</small>
-        <small>Балл / 100</small>
+        <small>{tr('Студент')}</small>
+        <small>{tr('Посещение')}</small>
+        <small>{tr('Балл / 100')}</small>
       </div>
       {entries.map((e, i) => (
         <div key={e.student} className="register">
           <b>{data.students[i].name}</b>
           <select
-            aria-label="Посещение"
+            aria-label={tr('Посещение')}
             value={e.presence}
             onChange={(v) => update(i, { presence: v.target.value })}
           >
             {Object.entries(presence).map(([key, v]) => (
               <option key={key} value={key}>
-                {v}
+                {tr(v)}
               </option>
             ))}
           </select>
           <input
-            aria-label="Балл"
+            aria-label={tr('Балл')}
             type="number"
             min="0"
             max="100"
@@ -79,14 +75,14 @@ export function Book({
           />
         </div>
       ))}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
       <footer className="row">
         <button
           onClick={() =>
             set(entries.map((e) => ({ ...e, presence: 'present' })))
           }
         >
-          Все на паре
+          {tr('Все на паре')}
         </button>
         <button
           className="primary"
@@ -99,7 +95,7 @@ export function Book({
             }
           }}
         >
-          Сохранить
+          {tr('Сохранить')}
         </button>
       </footer>
     </>
@@ -115,6 +111,8 @@ export function Journal({
   open: (l: Lesson) => void
   openTask: (id: number) => void
 }) {
+  const { tr, date, stamp } = useLocale()
+
   const [subject, choose] = useState('')
   const student = data.profile.role === 'student'
   const all = data.lessons
@@ -133,7 +131,7 @@ export function Journal({
     <>
       {!!homework.length && (
         <section className="panel bookGrades">
-          <h2>Оценки за задания</h2>
+          <h2>{tr('Оценки за задания')}</h2>
           {homework.map((t) => (
             <button key={t.id} className="row" onClick={() => openTask(t.id)}>
               <span>
@@ -145,7 +143,8 @@ export function Journal({
               <strong>
                 {student
                   ? t.results[0].grade + ' / 100'
-                  : 'Оценено · ' +
+                  : tr('Оценено ·') +
+                    ' ' +
                     t.results.filter((r) => r.grade !== null).length}
               </strong>
             </button>
@@ -154,13 +153,13 @@ export function Journal({
       )}
       <div className="panel">
         <div className="row">
-          <h2>{student ? 'Мои оценки' : 'Занятия группы'}</h2>
+          <h2>{student ? tr('Мои оценки') : tr('Занятия группы')}</h2>
           <select
-            aria-label="Дисциплина"
+            aria-label={tr('Дисциплина')}
             value={subject}
             onChange={(e) => choose(e.target.value)}
           >
-            <option value="">Все предметы</option>
+            <option value="">{tr('Все предметы')}</option>
             {[...new Set([...all, ...graded].map((l) => l.subject))].map(
               (s) => (
                 <option key={s}>{s}</option>
@@ -168,7 +167,7 @@ export function Journal({
             )}
           </select>
         </div>
-        {!lessons.length && <p>Нет занятий</p>}
+        {!lessons.length && <p>{tr('Нет занятий')}</p>}
         {lessons.map((l) => {
           const marks = data.marks.filter((m) => m.lesson === l.id)
           const m = marks[0]
@@ -184,12 +183,12 @@ export function Journal({
               </b>
               {student ? (
                 <span>
-                  {presence[m?.presence || '']}{' '}
+                  {tr(presence[m?.presence || ''])}{' '}
                   <strong>{m?.grade ?? '—'}</strong>
                 </span>
               ) : (
                 <button onClick={() => open(l)}>
-                  Журнал · {marks.length}/{data.students.length}
+                  {tr('Журнал ·')} {marks.length}/{data.students.length}
                 </button>
               )}
             </div>

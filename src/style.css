@@ -1,15 +1,35 @@
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('@fontsource-variable/noto-sans/files/noto-sans-cyrillic-wght-normal.woff2')
+    format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('@fontsource-variable/noto-sans/files/noto-sans-cyrillic-ext-wght-normal.woff2')
+    format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+0460-048F, U+0492-04AF, U+04B2-052F;
+}
 * {
   box-sizing: border-box;
 }
 :root {
   font:
     14px 'Manrope Variable',
+    'Noto Sans',
     sans-serif;
-  color: #192340;
-  background: #f5f7fc;
+  color: var(--text);
+  background: var(--canvas);
   --line: #e3e7f1;
   --blue: #4655df;
   --muted: #6b7690;
+}
+:root:lang(kk) {
+  font-family: 'Noto Sans', 'Manrope Variable', sans-serif;
 }
 body {
   min-width: 320px;
@@ -41,7 +61,7 @@ button,
 input,
 select {
   border: 1px solid var(--line);
-  background: white;
+  background: var(--paper);
   padding: 11px 16px;
   border-radius: 11px;
   min-width: 0;
@@ -81,7 +101,7 @@ svg {
   justify-content: space-between;
 }
 header {
-  background: white;
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 header .wrap {
@@ -115,8 +135,8 @@ i {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #e5e9ff;
-  color: #4353d8;
+  background: var(--tint);
+  color: var(--blue);
   font-weight: 800;
   font-style: normal;
   flex-shrink: 0;
@@ -178,7 +198,7 @@ h1 {
   gap: 7px;
 }
 .sub span {
-  border-left: 1px solid #cdd2e2;
+  border-left: 1px solid var(--line);
   padding-left: 12px;
   margin-left: 5px;
 }
@@ -186,14 +206,14 @@ h1 {
   background: none;
   border: none;
   padding: 0;
-  color: #495474;
+  color: var(--secondary);
   border-radius: 0;
   font-size: 14px;
 }
 .primary {
   color: white;
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--action);
+  border-color: var(--action);
   box-shadow: 0 3px 6px #4751d51c;
 }
 .primary:hover {
@@ -210,7 +230,7 @@ h1 {
 dialog {
   border-radius: 20px;
   padding: 24px;
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--line);
   box-shadow: 0 4px 12px #24357103;
 }
@@ -243,7 +263,7 @@ dialog {
 }
 .days b {
   font-size: 21px;
-  color: #222d47;
+  color: var(--text);
 }
 .days button div {
   display: flex;
@@ -259,11 +279,11 @@ em {
 }
 .days button:hover,
 .days .today {
-  background: #f2f4fe;
+  background: var(--tint);
 }
 .days .chosen,
 .days .chosen:hover {
-  background: var(--blue);
+  background: var(--action);
   color: #e0e3ff;
   box-shadow: 0 5px 11px #4051df30;
 }
@@ -281,7 +301,7 @@ em {
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
-  background: #e9edf6;
+  background: var(--inset);
   border-radius: 9px;
   padding: 5px 10px;
 }
@@ -352,14 +372,14 @@ em {
   margin-left: 9px;
 }
 .course span {
-  background: #f4f6fa;
+  background: var(--subtle);
 }
 .course > svg {
   color: #99a4ba;
 }
 .hero {
-  background: #bfeee5 url('/campus.svg') center bottom/100% auto no-repeat;
-  color: #162b51;
+  background: var(--sky) url('/campus.svg') center bottom/100% auto no-repeat;
+  color: var(--sky-text);
   width: 100%;
   padding: 24px;
   align-items: start;
@@ -384,7 +404,7 @@ em {
   line-height: 1.2;
 }
 .hero small {
-  color: #315774;
+  color: var(--sky-sub);
   font-size: 14px;
   gap: 5px;
   margin: 0;
@@ -452,7 +472,7 @@ dialog:after {
 }
 .modalhead,
 footer {
-  background: white;
+  background: var(--paper);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -482,7 +502,7 @@ p {
   padding: 22px;
   gap: 8px;
   border: 2px dashed #b5bdf2;
-  background: #f2f4ff;
+  background: var(--tint);
   border-radius: 16px;
   cursor: pointer;
   color: var(--blue);
@@ -538,14 +558,14 @@ select {
 }
 .record strong {
   padding: 6px 10px;
-  background: #e3f6ef;
-  color: #147660;
+  background: var(--mint);
+  color: var(--green);
   border-radius: 9px;
   margin-left: 5px;
 }
 [role='alert'] {
-  color: #a52041;
-  background: #fff1f4;
+  color: var(--danger);
+  background: var(--danger-bg);
   padding: 10px;
   margin-bottom: 10px;
   border-radius: 9px;

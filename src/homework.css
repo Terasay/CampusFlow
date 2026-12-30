@@ -5,7 +5,7 @@
   position: relative;
   padding: 9px;
   border-radius: 50%;
-  color: #4b5879;
+  color: var(--secondary);
 }
 .bell span {
   position: absolute;
@@ -38,6 +38,7 @@
 }
 .homework textarea {
   resize: vertical;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
@@ -50,12 +51,12 @@
 }
 .homework .prose {
   white-space: pre-wrap;
-  color: #334365;
+  color: var(--secondary);
   font-size: 14px;
 }
 .homework .info {
   padding: 12px;
-  background: #f3f6fc;
+  background: var(--subtle);
   border-radius: 10px;
 }
 .taskfilters {
@@ -65,7 +66,7 @@
 .segments {
   display: flex;
   gap: 4px;
-  background: #e9edf6;
+  background: var(--inset);
   border-radius: 13px;
   padding: 4px;
 }
@@ -73,14 +74,14 @@
 .stack .segments button {
   border: none;
   background: none;
-  color: #55617a;
+  color: var(--secondary);
   font-size: 13px;
   padding: 9px 14px;
   min-height: auto;
 }
 .segments button[aria-pressed='true'],
 .stack .segments button[aria-pressed='true'] {
-  background: white;
+  background: var(--paper);
   color: var(--blue);
   box-shadow: 0 1px 4px #17264e12;
 }
@@ -144,30 +145,30 @@
 }
 .green,
 .feedback {
-  background: #e5f8f2;
-  color: #136756;
+  background: var(--mint);
+  color: var(--green);
 }
 .blue {
-  color: #4251c9;
-  background: #edf0ff;
+  color: var(--blue);
+  background: var(--tint);
 }
 .orange {
   color: #955011;
   background: #fff0d8;
 }
 .red {
-  color: #ad2c42;
-  background: #ffedf0;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 .grey {
-  background: #eff2f8;
-  color: #5b6981;
+  background: var(--subtle);
+  color: var(--muted);
 }
 .workload {
-  background: #d9f6ee;
+  background: var(--mint);
 }
 .workload p {
-  color: #486866;
+  color: var(--secondary);
 }
 .worknumbers {
   display: grid;
@@ -181,11 +182,11 @@
   gap: 3px;
   font-size: 13px;
   font-weight: 650;
-  color: #3b5863;
+  color: var(--secondary);
 }
 .worknumbers b {
   font-size: 30px;
-  color: #1b4356;
+  color: var(--text);
 }
 .quicktasks {
   margin-top: 18px;
@@ -209,7 +210,7 @@
   margin-bottom: 18px;
 }
 .bookGrades strong {
-  color: #136756;
+  color: var(--green);
   white-space: nowrap;
 }
 .deadline {
@@ -229,7 +230,7 @@
   padding: 6px;
   border: 0;
   border-radius: 6px;
-  background: #edf0ff;
+  background: var(--tint);
   color: var(--blue);
   cursor: pointer;
 }
@@ -238,7 +239,7 @@
   flex-direction: column;
   align-items: start;
   gap: 12px;
-  background: #f6f8fc;
+  background: var(--subtle);
   border-radius: 14px;
   padding: 16px;
 }
@@ -271,7 +272,7 @@
 }
 .roster .picked {
   border-color: #98a5fe;
-  background: #f5f6ff;
+  background: var(--tint);
 }
 .homework summary {
   padding: 10px 0;
@@ -297,12 +298,12 @@
   flex: 1;
 }
 .message.unread {
-  background: #f1f4ff;
+  background: var(--tint);
 }
 .message.unread b:before {
   content: '';
   display: inline-block;
-  background: var(--blue);
+  background: var(--action);
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -310,14 +311,14 @@
 }
 .message p {
   margin: 5px 0;
-  color: #4e5d7a;
+  color: var(--secondary);
 }
 .message > svg {
   color: var(--muted);
 }
 .message:not(.unread) i {
-  color: #687790;
-  background: #eff2f7;
+  color: var(--muted);
+  background: var(--subtle);
 }
 @media (max-width: 1150px) {
   header nav {

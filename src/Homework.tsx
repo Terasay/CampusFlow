@@ -1,3 +1,4 @@
+import { useLocale } from './Locale'
 import { useState, useEffect, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -13,10 +14,8 @@ import {
   Users,
 } from 'lucide-react'
 import {
-  date,
   localTime,
   request,
-  stamp,
   type Details,
   type Homework,
   type State,
@@ -45,7 +44,7 @@ export function taskStatus(t: Task, student: boolean, now = Date.now()) {
     return { label: 'На проверке', tone: 'blue', active: false }
   const waiting = t.results.filter((r) => r.status === 'submitted').length
   if (!student && waiting)
-    return { label: 'Проверить · ' + waiting, tone: 'blue', active: true }
+    return { label: 'Проверить ·', count: waiting, tone: 'blue', active: true }
   if (t.closed) return { label: 'Приём закрыт', tone: 'grey', active: false }
   if (student && mine?.status === 'returned')
     return { label: 'На доработку', tone: 'orange', active: true }
@@ -63,6 +62,8 @@ export function taskStatus(t: Task, student: boolean, now = Date.now()) {
 }
 
 export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
+  const { tr, stamp } = useLocale()
+
   const [filter, choose] = useState('Все')
   const [subject, select] = useState('')
   const student = data.profile.role === 'student'
@@ -90,17 +91,17 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
                 aria-pressed={filter === f}
                 onClick={() => choose(f)}
               >
-                {f}
+                {tr(f)}
               </button>
             ))}
           </div>
           {subjects.length > 0 && (
             <select
-              aria-label="Предмет"
+              aria-label={tr('Предмет')}
               value={subject}
               onChange={(e) => select(e.target.value)}
             >
-              <option value="">Все предметы</option>
+              <option value="">{tr('Все предметы')}</option>
               {subjects.map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -112,22 +113,22 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
             <SquareCheckBig />
             <h2>
               {data.tasks.length
-                ? 'Подходящих заданий нет'
-                : 'Заданий пока нет'}
+                ? tr('Подходящих заданий нет')
+                : tr('Заданий пока нет')}
             </h2>
             <p>
               {data.tasks.length
-                ? 'Выберите другой предмет или статус.'
+                ? tr('Выберите другой предмет или статус.')
                 : student
-                  ? 'Здесь появятся задания от преподавателей.'
+                  ? tr('Здесь появятся задания от преподавателей.')
                   : teachable(data).length
-                    ? 'Нажмите «Создать задание» и выберите пару.'
-                    : 'Сначала нужна пара в расписании этой группы.'}
+                    ? tr('Нажмите «Создать задание» и выберите пару.')
+                    : tr('Сначала нужна пара в расписании этой группы.')}
             </p>
           </div>
         )}
         {results.map((t) => {
-          const { tone, label } = taskStatus(t, student)
+          const { tone, label, count } = taskStatus(t, student)
           return (
             <button
               key={t.id}
@@ -139,14 +140,17 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
                   <FileText />
                   {t.subject}
                 </span>
-                <span className={'pill ' + tone}>{label}</span>
+                <span className={'pill ' + tone}>
+                  {tr(label)}
+                  {count ? ' ' + count : ''}
+                </span>
               </div>
               <b>{t.title}</b>
               <p>{t.description}</p>
               <div className="row taskmeta">
                 <span>
                   <CalendarClock />
-                  До {stamp(t.due)}
+                  {tr('До')} {stamp(t.due)}
                 </span>
                 <span>
                   {student ? (
@@ -154,7 +158,7 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
                   ) : (
                     <>
                       <Users />
-                      Сдано · {t.results.length}
+                      {tr('Сдано ·')} {t.results.length}
                     </>
                   )}
                 </span>
@@ -166,7 +170,7 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
       </div>
       <aside>
         <section className="panel workload">
-          <h2>{student ? 'Мои задания' : 'Работы группы'}</h2>
+          <h2>{student ? tr('Мои задания') : tr('Работы группы')}</h2>
           <div className="worknumbers">
             <span>
               <b>
@@ -176,7 +180,7 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
                       .flatMap((t) => t.results)
                       .filter((r) => r.status === 'submitted').length}
               </b>
-              {active}
+              {tr(active)}
             </span>
             <span>
               <b>
@@ -186,14 +190,14 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
                     .filter((r) => r.status === 'graded').length
                 }
               </b>
-              Оценено
+              {tr('Оценено')}
             </span>
           </div>
-          <p>Время указано по Астане (UTC+5).</p>
+          <p>{tr('Время указано по Астане (UTC+5).')}</p>
         </section>
         {!!priority.length && (
           <section className="panel quicktasks">
-            <h2>{student ? 'Ближайшие сроки' : 'Ждут проверки'}</h2>
+            <h2>{student ? tr('Ближайшие сроки') : tr('Ждут проверки')}</h2>
             {priority.slice(0, 4).map((t) => (
               <button key={t.id} onClick={() => open(t.id)}>
                 <span>
@@ -211,15 +215,23 @@ export function HomeworkBoard({ data, open }: { data: State; open: Open }) {
 }
 
 function FileField() {
+  const { tr } = useLocale()
+  const [name, select] = useState('')
+
   return (
     <label className="uploadwork">
-      Прикрепить файл
-      <input
-        name="file"
-        type="file"
-        accept=".pdf,.jpg,.jpeg,.png,.docx,.pptx,.xlsx,.txt"
-      />
-      <small>PDF, JPG, PNG, DOCX, PPTX, XLSX или TXT до 5 МБ</small>
+      {tr('Прикрепить файл')}
+      <span className="filechoice">
+        <b>{tr('Выбрать файл')}</b>
+        {name}
+        <input
+          name="file"
+          type="file"
+          onChange={(e) => select(e.target.files?.[0]?.name || '')}
+          accept=".pdf,.jpg,.jpeg,.png,.docx,.pptx,.xlsx,.txt"
+        />
+      </span>
+      <small>{tr('PDF, JPG, PNG, DOCX, PPTX, XLSX или TXT до 5 МБ')}</small>
     </label>
   )
 }
@@ -239,6 +251,8 @@ async function fileOf(form: FormData) {
 }
 
 function useSubmit() {
+  const { errorText } = useLocale()
+
   const [error, report] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(
@@ -258,7 +272,11 @@ function useSubmit() {
       setBusy(false)
     }
   }
-  return { submit, busy, error: error && <p role="alert">{error}</p> }
+  return {
+    submit,
+    busy,
+    error: error && <p role="alert">{errorText(error)}</p>,
+  }
 }
 
 export function AssignmentForm({
@@ -272,6 +290,8 @@ export function AssignmentForm({
   details?: Details
   done: Saved
 }) {
+  const { tr, date } = useLocale()
+
   const { busy, error, submit } = useSubmit()
   const task = details?.task
   const lessons = teachable(data).sort(
@@ -312,9 +332,9 @@ export function AssignmentForm({
         </p>
       ) : (
         <label>
-          Пара · {data.cohort}
+          {tr('Пара ·')} {data.cohort}
           <select name="lesson" defaultValue={lesson ?? ''} required>
-            <option value="">Выберите занятие</option>
+            <option value="">{tr('Выберите занятие')}</option>
             {lessons.map((l) => (
               <option key={l.id} value={l.id}>
                 {date(l.day)} · {l.start} · {l.subject} · {l.teacher}
@@ -324,28 +344,28 @@ export function AssignmentForm({
         </label>
       )}
       <label>
-        Название
+        {tr('Название')}
         <input
           name="title"
           maxLength={120}
           defaultValue={task?.title}
-          placeholder="Например, задача о движении"
+          placeholder={tr('Например, задача о движении')}
           required
         />
       </label>
       <label>
-        Условие
+        {tr('Условие')}
         <textarea
           name="description"
           rows={5}
           maxLength={8000}
           defaultValue={task?.description}
-          placeholder="Что нужно сделать и в каком виде сдать работу"
+          placeholder={tr('Что нужно сделать и в каком виде сдать работу')}
           required
         />
       </label>
       <label>
-        Срок сдачи по Астане (UTC+5)
+        {tr('Срок сдачи по Астане (UTC+5)')}
         <input
           name="due"
           type="datetime-local"
@@ -356,23 +376,24 @@ export function AssignmentForm({
       {details?.file && (
         <label className="checkline">
           <input type="checkbox" name="removeFile" />
-          Удалить файл «{details.file.name}»
+          {tr('Удалить файл')} «{details.file.name}»
         </label>
       )}
       <FileField />
       {task && (
         <label className="checkline">
           <input type="checkbox" name="closed" defaultChecked={!!task.closed} />
-          Закрыть приём работ
+          {tr('Закрыть приём работ')}
         </label>
       )}
       <p>
-        После срока можно сдать с опозданием, пока преподаватель не закроет
-        приём.
+        {tr(
+          'После срока можно сдать с опозданием, пока преподаватель не закроет приём.',
+        )}
       </p>
       {error}
       <button className="primary" disabled={busy}>
-        {task ? 'Сохранить изменения' : 'Опубликовать'}
+        {task ? tr('Сохранить изменения') : tr('Опубликовать')}
         <Send />
       </button>
     </form>
@@ -400,6 +421,8 @@ function Attachment({
   )
 }
 function Answer({ task, work }: { task: Homework; work: Work }) {
+  const { tr, stamp } = useLocale()
+
   return (
     <article className="response">
       <div className="row">
@@ -407,7 +430,7 @@ function Answer({ task, work }: { task: Homework; work: Work }) {
         <small>{stamp(work.submitted)}</small>
       </div>
       {work.submitted > task.due && (
-        <span className="pill orange">С опозданием</span>
+        <span className="pill orange">{tr('С опозданием')}</span>
       )}
       {work.answer && <p className="prose">{work.answer}</p>}
       {work.attachment && work.filename && (
@@ -417,8 +440,8 @@ function Answer({ task, work }: { task: Homework; work: Work }) {
         <div className="feedback">
           <b>
             {work.status === 'graded'
-              ? 'Оценка · ' + work.grade + ' / 100'
-              : 'Вернули на доработку'}
+              ? tr('Оценка ·') + ' ' + work.grade + ' / 100'
+              : tr('Вернули на доработку')}
           </b>
           {work.feedback && <p className="prose">{work.feedback}</p>}
         </div>
@@ -435,16 +458,18 @@ function StudentForm({
   work?: Work
   done: Saved
 }) {
+  const { tr } = useLocale()
+
   const { busy, error, submit } = useSubmit()
   if (work?.status === 'graded') return null
   if (work?.status === 'submitted')
     return (
       <p className="info">
-        Ответ отправлен. Преподаватель ещё не проверил работу.
+        {tr('Ответ отправлен. Преподаватель ещё не проверил работу.')}
       </p>
     )
   if (task.closed)
-    return <p className="info">Преподаватель закрыл приём работ.</p>
+    return <p className="info">{tr('Преподаватель закрыл приём работ.')}</p>
   return (
     <form
       className="stack"
@@ -461,25 +486,25 @@ function StudentForm({
       }
     >
       <label>
-        {work ? 'Исправленный ответ' : 'Мой ответ'}
+        {work ? tr('Исправленный ответ') : tr('Мой ответ')}
         <textarea
           name="answer"
           rows={5}
           maxLength={12000}
           defaultValue={work?.answer}
-          placeholder="Напишите ответ или прикрепите файл"
+          placeholder={tr('Напишите ответ или прикрепите файл')}
         />
       </label>
       <FileField />
       {task.due <= Date.now() && (
         <p className="info">
-          Срок прошёл. Ответ будет отмечен как сданный с опозданием.
+          {tr('Срок прошёл. Ответ будет отмечен как сданный с опозданием.')}
         </p>
       )}
       {error}
       <button className="primary" disabled={busy}>
         <Send />
-        {work ? 'Сдать повторно' : 'Сдать работу'}
+        {work ? tr('Сдать повторно') : tr('Сдать работу')}
       </button>
     </form>
   )
@@ -493,9 +518,12 @@ function Review({
   work: Work
   done: Saved
 }) {
+  const { tr } = useLocale()
+
   const [returning, setReturn] = useState(false)
   const { busy, error, submit } = useSubmit()
-  if (work.status === 'returned') return <p>Ожидается новая версия работы.</p>
+  if (work.status === 'returned')
+    return <p>{tr('Ожидается новая версия работы.')}</p>
   return (
     <form
       className="stack"
@@ -521,7 +549,7 @@ function Review({
           aria-pressed={!returning}
           onClick={() => setReturn(false)}
         >
-          Оценить
+          {tr('Оценить')}
         </button>
         <button
           type="button"
@@ -529,12 +557,12 @@ function Review({
           disabled={!!task.closed}
           onClick={() => setReturn(true)}
         >
-          На доработку
+          {tr('На доработку')}
         </button>
       </div>
       {!returning && (
         <label>
-          Балл из 100
+          {tr('Балл из 100')}
           <input
             type="number"
             name="grade"
@@ -546,7 +574,7 @@ function Review({
         </label>
       )}
       <label>
-        Комментарий преподавателя
+        {tr('Комментарий преподавателя')}
         <textarea
           name="feedback"
           rows={3}
@@ -554,7 +582,9 @@ function Review({
           required={returning}
           defaultValue={work.feedback || ''}
           placeholder={
-            returning ? 'Укажите, что исправить' : 'Обратная связь по работе'
+            returning
+              ? tr('Укажите, что исправить')
+              : tr('Обратная связь по работе')
           }
         />
       </label>
@@ -563,12 +593,12 @@ function Review({
         {returning ? (
           <>
             <Undo2 />
-            Вернуть работу
+            {tr('Вернуть работу')}
           </>
         ) : (
           <>
             <CheckCircle2 />
-            Сохранить оценку
+            {tr('Сохранить оценку')}
           </>
         )}
       </button>
@@ -587,6 +617,8 @@ export function TaskDetails({
   done: Saved
   reviewStudent?: number
 }) {
+  const { tr, stamp, errorText } = useLocale()
+
   const [details, set] = useState<Details>()
   const [error, report] = useState('')
   const [editing, edit] = useState(false)
@@ -612,8 +644,8 @@ export function TaskDetails({
       alive = false
     }
   }, [id, reviewStudent])
-  if (error) return <p role="alert">{error}</p>
-  if (!details) return <p>Загрузка…</p>
+  if (error) return <p role="alert">{errorText(error)}</p>
+  if (!details) return <p>{tr('Загрузка…')}</p>
   const { task, file, history } = details
   const student = data.profile.role === 'student'
   const versions = student
@@ -625,7 +657,7 @@ export function TaskDetails({
   if (editing)
     return (
       <>
-        <button onClick={() => edit(false)}>Назад к заданию</button>
+        <button onClick={() => edit(false)}>{tr('Назад к заданию')}</button>
         <AssignmentForm data={data} details={details} done={done} />
       </>
     )
@@ -639,7 +671,7 @@ export function TaskDetails({
         {!student && (
           <button onClick={() => edit(true)}>
             <PenLine />
-            Изменить
+            {tr('Изменить')}
           </button>
         )}
       </div>
@@ -651,13 +683,14 @@ export function TaskDetails({
       </div>
       <span className="deadline">
         <CalendarClock />
-        До {stamp(task.due)} по Астане {task.closed ? ' · Приём закрыт' : ''}
+        {tr('До')} {stamp(task.due)} {tr('по Астане')}{' '}
+        {task.closed ? ' ' + tr('· Приём закрыт') : ''}
       </span>
       <p className="prose">{task.description}</p>
       {file && <Attachment task={id} {...file} />}
       {!student && (
         <>
-          <h2>Работы группы</h2>
+          <h2>{tr('Работы группы')}</h2>
           {roster.size ? (
             <div className="roster">
               {[...roster].map(([sid, name]) => {
@@ -682,19 +715,19 @@ export function TaskDetails({
                       }
                     >
                       {!w
-                        ? 'Не сдано'
+                        ? tr('Не сдано')
                         : w.status === 'graded'
                           ? w.grade + ' / 100'
                           : w.status === 'returned'
-                            ? 'На доработке'
-                            : 'Проверить'}
+                            ? tr('На доработке')
+                            : tr('Проверить')}
                     </span>
                   </button>
                 )
               })}
             </div>
           ) : (
-            <p>В группе пока нет студентов.</p>
+            <p>{tr('В группе пока нет студентов.')}</p>
           )}
         </>
       )}
@@ -706,7 +739,9 @@ export function TaskDetails({
       )}
       {versions.length > 1 && (
         <details>
-          <summary>Предыдущие версии · {versions.length - 1}</summary>
+          <summary>
+            {tr('Предыдущие версии ·')} {versions.length - 1}
+          </summary>
           {versions.slice(1).map((v) => (
             <Answer key={v.id} work={v} task={task} />
           ))}

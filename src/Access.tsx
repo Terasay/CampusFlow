@@ -1,3 +1,4 @@
+import { useLocale, Preferences } from './Locale'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   GraduationCap,
@@ -14,18 +15,20 @@ import { sessionEvents } from './model'
 import './access.css'
 
 function Secret({ code }: { code: string }) {
+  const { tr } = useLocale()
+
   const [copied, set] = useState(false)
   return (
     <div className="secret">
       <input
-        aria-label="Код"
+        aria-label={tr('Код')}
         readOnly
         value={code}
         onFocus={(e) => e.currentTarget.select()}
       />
       <button
         type="button"
-        aria-label="Скопировать"
+        aria-label={tr('Скопировать')}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(code)
@@ -65,6 +68,8 @@ function AccessForm({
   mode: Mode
   change: (m: Mode) => void
 }) {
+  const { tr, errorText } = useLocale()
+
   const [error, setError] = useState('')
   const [secret, setSecret] = useState('')
   const [busy, setBusy] = useState(false)
@@ -75,14 +80,15 @@ function AccessForm({
   if (secret)
     return (
       <div className="stack">
-        <h2>Сохраните резервный код</h2>
+        <h2>{tr('Сохраните резервный код')}</h2>
         <p>
-          Он понадобится для восстановления пароля. Сохраните его в менеджере
-          паролей. Этот код показывается один раз и заменяет предыдущий.
+          {tr(
+            'Он понадобится для восстановления пароля. Сохраните его в менеджере паролей. Этот код показывается один раз и заменяет предыдущий.',
+          )}
         </p>
         <Secret code={secret} />
         <button className="primary" onClick={() => location.reload()}>
-          Я сохранил код
+          {tr('Я сохранил код')}
         </button>
       </div>
     )
@@ -108,19 +114,24 @@ function AccessForm({
         }
       }}
     >
-      <h2>{titles[mode]}</h2>
+      <h2>{tr(titles[mode])}</h2>
       {school && (
-        <p>Вы станете администратором. Добавить другие группы можно позже.</p>
+        <p>
+          {tr(
+            'Вы станете администратором. Добавить другие группы можно позже.',
+          )}
+        </p>
       )}
       {student && (
         <p>
-          Попросите у администратора персональный код. Он определяет ваше
-          заведение, роль и группу.
+          {tr(
+            'Попросите у администратора персональный код. Он определяет ваше заведение, роль и группу.',
+          )}
         </p>
       )}
       {(school || mode === 'register') && (
         <label>
-          {school ? 'Название заведения' : 'Имя и фамилия'}
+          {school ? tr('Название заведения') : tr('Имя и фамилия')}
           <input
             name="name"
             autoComplete={school ? 'organization' : 'name'}
@@ -132,14 +143,14 @@ function AccessForm({
       {school && (
         <>
           <label>
-            Город
+            {tr('Город')}
             <input name="city" maxLength={90} required />
           </label>
           <label>
-            Первая группа
+            {tr('Первая группа')}
             <input
               name="group"
-              placeholder="Например, ИС-24-1"
+              placeholder={tr('Например, ИС-24-1')}
               maxLength={90}
               required
             />
@@ -148,7 +159,7 @@ function AccessForm({
       )}
       {auth && mode !== 'password' && (
         <label>
-          Электронная почта
+          {tr('Электронная почта')}
           <input
             name="email"
             type="email"
@@ -160,13 +171,13 @@ function AccessForm({
       )}
       {(student || mode === 'recover') && (
         <label>
-          {student ? 'Код приглашения' : 'Резервный код'}
+          {student ? tr('Код приглашения') : tr('Резервный код')}
           <input name="code" autoComplete="off" required />
         </label>
       )}
       {mode === 'password' && (
         <label>
-          Текущий пароль
+          {tr('Текущий пароль')}
           <input
             type="password"
             name="current"
@@ -177,21 +188,21 @@ function AccessForm({
       )}
       {auth && (
         <label>
-          {login || mode === 'register' ? 'Пароль' : 'Новый пароль'}
+          {login || mode === 'register' ? tr('Пароль') : tr('Новый пароль')}
           <input
             name="password"
             autoComplete={login ? 'current-password' : 'new-password'}
             type="password"
             minLength={10}
             maxLength={128}
-            placeholder={login ? '' : 'Минимум 10 символов'}
+            placeholder={login ? '' : tr('Минимум 10 символов')}
             required
           />
         </label>
       )}
       {auth && !login && (
         <label>
-          Повторите пароль
+          {tr('Повторите пароль')}
           <input
             name="confirm"
             type="password"
@@ -200,9 +211,9 @@ function AccessForm({
           />
         </label>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
       <button className="primary" disabled={busy}>
-        {busy ? 'Подождите…' : labels[mode]}
+        {busy ? tr('Подождите…') : tr(labels[mode])}
         <ArrowRight />
       </button>
       {login && (
@@ -211,7 +222,7 @@ function AccessForm({
           className="link"
           onClick={() => change('recover')}
         >
-          Забыли пароль?
+          {tr('Забыли пароль?')}
         </button>
       )}
       {auth && mode !== 'password' && (
@@ -219,7 +230,7 @@ function AccessForm({
           type="button"
           onClick={() => change(login ? 'register' : 'login')}
         >
-          {login ? 'Создать аккаунт' : 'Вернуться ко входу'}
+          {login ? tr('Создать аккаунт') : tr('Вернуться ко входу')}
         </button>
       )}
     </form>
@@ -227,6 +238,8 @@ function AccessForm({
 }
 
 export function ProfilePanel({ account }: { account: Account }) {
+  const { tr, errorText } = useLocale()
+
   const [mode, change] = useState<Mode>()
   const [error, warn] = useState('')
   async function act(url: string, body = {}) {
@@ -241,7 +254,7 @@ export function ProfilePanel({ account }: { account: Account }) {
     return (
       <div className="stack">
         <AccessForm key={mode} mode={mode} change={change} />
-        <button onClick={() => change(undefined)}>Назад</button>
+        <button onClick={() => change(undefined)}>{tr('Назад')}</button>
       </div>
     )
   return (
@@ -261,7 +274,7 @@ export function ProfilePanel({ account }: { account: Account }) {
           <span>
             {s.name}
             <small>
-              {s.city} · {roles[s.role]}
+              {s.city} · {tr(roles[s.role])}
             </small>
           </span>
           {account.school === s.id && <Check />}
@@ -269,29 +282,30 @@ export function ProfilePanel({ account }: { account: Account }) {
       ))}
       {!account.schools.length && (
         <p>
-          Создайте своё учебное заведение или присоединитесь по приглашению
-          администратора.
+          {tr(
+            'Создайте своё учебное заведение или присоединитесь по приглашению администратора.',
+          )}
         </p>
       )}
       <button className="primary" onClick={() => change('schools')}>
         <Building2 />
-        Создать заведение
+        {tr('Создать заведение')}
       </button>
       <button onClick={() => change('join')}>
         <Ticket />
-        Ввести код приглашения
+        {tr('Ввести код приглашения')}
       </button>
       <div className="row">
         <button className="link" onClick={() => change('password')}>
           <KeyRound />
-          Сменить пароль
+          {tr('Сменить пароль')}
         </button>
         <button className="link" onClick={() => act('logout')}>
           <LogOut />
-          Выйти
+          {tr('Выйти')}
         </button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
     </div>
   )
 }
@@ -301,6 +315,8 @@ export function Access({
 }: {
   children: (account: Account) => ReactNode
 }) {
+  const { tr } = useLocale()
+
   const [account, set] = useState<Account | null>()
   const [mode, change] = useState<Mode>('login')
   const [failed, fail] = useState(false)
@@ -326,38 +342,43 @@ export function Access({
     return (
       <main className="gate">
         <button onClick={() => location.reload()}>
-          Не удалось подключиться. Повторить
+          {tr('Не удалось подключиться. Повторить')}
         </button>
       </main>
     )
-  if (account === undefined) return <main className="gate">Загрузка…</main>
+  if (account === undefined)
+    return <main className="gate">{tr('Загрузка…')}</main>
   if (account?.school) return children(account)
   return (
     <main className="gate">
-      <section className="welcome">
-        <div className="intro">
-          <div className="brand">
-            <GraduationCap />
-            CampusFlow
+      <div className="welcomeContainer">
+        <Preferences />
+        <section className="welcome">
+          <div className="intro">
+            <div className="brand">
+              <GraduationCap />
+              CampusFlow
+            </div>
+            <h1>
+              {account
+                ? tr('Ваш учебный кабинет')
+                : tr('Весь учебный день в одном месте')}
+            </h1>
+            <p>
+              {tr(
+                'Расписание занятий, посещаемость и оценки для студентов и преподавателей.',
+              )}
+            </p>
           </div>
-          <h1>
-            {account
-              ? 'Ваш учебный кабинет'
-              : 'Весь учебный день в одном месте'}
-          </h1>
-          <p>
-            Расписание занятий, посещаемость и оценки для студентов и
-            преподавателей.
-          </p>
-        </div>
-        <div className="access">
-          {account ? (
-            <ProfilePanel account={account} />
-          ) : (
-            <AccessForm key={mode} mode={mode} change={change} />
-          )}
-        </div>
-      </section>
+          <div className="access">
+            {account ? (
+              <ProfilePanel account={account} />
+            ) : (
+              <AccessForm key={mode} mode={mode} change={change} />
+            )}
+          </div>
+        </section>
+      </div>
     </main>
   )
 }
@@ -369,6 +390,8 @@ export function Manage({
   data: State
   refresh: (g?: string) => Promise<void>
 }) {
+  const { tr, errorText } = useLocale()
+
   const [tab, choose] = useState<'teacher' | 'student' | 'group'>('teacher')
   const [group, setGroup] = useState(data.cohort)
   const [invite, setInvite] = useState<{
@@ -410,16 +433,16 @@ export function Manage({
             }}
           >
             {t === 'teacher'
-              ? 'Преподаватели'
+              ? tr('Преподаватели')
               : t === 'student'
-                ? 'Студенты'
-                : 'Группы'}
+                ? tr('Студенты')
+                : tr('Группы')}
           </button>
         ))}
       </div>
       {tab === 'student' && (
         <label>
-          Группа
+          {tr('Группа')}
           <select
             value={group}
             onChange={(e) => {
@@ -454,14 +477,14 @@ export function Manage({
         }}
       >
         <label>
-          {tab === 'group' ? 'Название группы' : 'Имя и фамилия'}
+          {tab === 'group' ? tr('Название группы') : tr('Имя и фамилия')}
           <input name="name" required maxLength={90} />
         </label>
         <button disabled={busy} className="primary">
-          Добавить
+          {tr('Добавить')}
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
       {tab === 'group' ? (
         data.groups.map((g) => (
           <div key={g} className="row member">
@@ -472,20 +495,21 @@ export function Manage({
                 choose('student')
               }}
             >
-              Студенты
+              {tr('Студенты')}
             </button>
           </div>
         ))
       ) : (
         <>
           <p>
-            После добавления выдайте персональный код. Участник вводит его в
-            своём аккаунте. Новый код отменяет предыдущий.
+            {tr(
+              'После добавления выдайте персональный код. Участник вводит его в своём аккаунте. Новый код отменяет предыдущий.',
+            )}
           </p>
           {invite && (
             <div className="issued">
               <b>{invite.name}</b>
-              <p>Одноразовый код на 7 дней. Скопируйте его сейчас.</p>
+              <p>{tr('Одноразовый код на 7 дней. Скопируйте его сейчас.')}</p>
               <Secret key={invite.code} code={invite.code} />
             </div>
           )}
@@ -508,23 +532,23 @@ export function Manage({
                   {m.name}
                   <small>
                     {!m.active
-                      ? 'Доступ закрыт'
+                      ? tr('Доступ закрыт')
                       : m.linked
-                        ? 'Аккаунт подключён'
+                        ? tr('Аккаунт подключён')
                         : pending
-                          ? 'Код выдан'
-                          : 'Без аккаунта'}
+                          ? tr('Код выдан')
+                          : tr('Без аккаунта')}
                   </small>
                 </span>
                 <div className="actions">
                   {!!m.active && !m.linked && (
                     <>
                       <button disabled={busy} onClick={() => act('invite')}>
-                        {pending ? 'Новый код' : 'Выдать код'}
+                        {pending ? tr('Новый код') : tr('Выдать код')}
                       </button>
                       {!!pending && (
                         <button disabled={busy} onClick={() => act('revoke')}>
-                          Отозвать
+                          {tr('Отозвать')}
                         </button>
                       )}
                     </>
@@ -533,7 +557,7 @@ export function Manage({
                     disabled={busy}
                     onClick={() => act(m.active ? 'disable' : 'enable')}
                   >
-                    {m.active ? 'Отключить' : 'Включить'}
+                    {m.active ? tr('Отключить') : tr('Включить')}
                   </button>
                 </div>
               </div>

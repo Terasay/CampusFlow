@@ -17,7 +17,7 @@ import {
   requireValid,
   transaction,
 } from './db.mjs'
-import { scan, parseSheet, spreadsheet } from './import.mjs'
+import { scan, parseSheet, spreadsheet, sheetText } from './import.mjs'
 
 export function application(db) {
   const app = express()
@@ -178,8 +178,9 @@ export function application(db) {
             day: dateAt(21),
             start: '09:00',
             end: '10:20',
-            subject: 'Название предмета',
-            teacher: instructors[0] || 'Имя преподавателя',
+            subject: sheetText('Название предмета', req.query.lang),
+            teacher:
+              instructors[0] || sheetText('Имя преподавателя', req.query.lang),
             room: '302',
             kind: kinds[0],
           },
@@ -189,7 +190,9 @@ export function application(db) {
             'SELECT * FROM lessons WHERE school=? AND cohort=? ORDER BY day,start',
           )
           .all(req.school.id, req.query.group || '')
-    res.attachment('schedule.xlsx').send(await spreadsheet(rows))
+    res
+      .attachment('schedule.xlsx')
+      .send(await spreadsheet(rows, req.query.lang))
   })
   app.post(
     '/api/import',
@@ -199,7 +202,11 @@ export function application(db) {
       try {
         res.json(
           req.query.photo
-            ? await scan(req.body, directory(db, req.school.id).instructors)
+            ? await scan(
+                req.body,
+                directory(db, req.school.id).instructors,
+                req.query.lang,
+              )
             : await parseSheet(req.body),
         )
       } catch (e) {

@@ -1,3 +1,4 @@
+import { useLocale } from './Locale'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
   AlarmClock,
@@ -11,7 +12,7 @@ import {
   Send,
   SquareCheckBig,
 } from 'lucide-react'
-import { request, schoolId, stamp } from './model'
+import { request, schoolId } from './model'
 
 const icons = {
   deadline: AlarmClock,
@@ -145,10 +146,12 @@ export function BellButton({
   count: number
   open: () => void
 }) {
+  const { tr } = useLocale()
+
   return (
     <button
       className="bell"
-      aria-label={'Уведомления · ' + count}
+      aria-label={tr('Уведомления ·') + ' ' + count}
       onClick={open}
     >
       {count ? <BellRing /> : <Bell />}
@@ -163,6 +166,8 @@ export function Inbox({
   inbox: ReturnType<typeof useInbox>
   visit: (n: Notice) => void
 }) {
+  const { tr, stamp, noticeTitle, noticeMessage, errorText } = useLocale()
+
   const { batch, load, error, busy, read } = inbox
   const [onlyUnread, toggle] = useState(false)
   const list = batch?.items.filter((n) => !onlyUnread || !n.seen) || []
@@ -171,28 +176,28 @@ export function Inbox({
       <div className="row">
         <div className="segments">
           <button aria-pressed={!onlyUnread} onClick={() => toggle(false)}>
-            Все
+            {tr('Все')}
           </button>
           <button aria-pressed={onlyUnread} onClick={() => toggle(true)}>
-            Новые · {batch?.unread || 0}
+            {tr('Новые ·')} {batch?.unread || 0}
           </button>
         </div>
         {!!batch?.unread && (
           <button className="link" disabled={busy} onClick={() => read()}>
             <CheckCheck />
-            Прочитать все
+            {tr('Прочитать все')}
           </button>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
-      {!batch && !error && <p>Загрузка…</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
+      {!batch && !error && <p>{tr('Загрузка…')}</p>}
       {batch && !list.length && (
         <div className="empty">
           <Bell />
           <h2>
             {onlyUnread
-              ? 'Здесь нет новых уведомлений'
-              : 'Уведомлений пока нет'}
+              ? tr('Здесь нет новых уведомлений')
+              : tr('Уведомлений пока нет')}
           </h2>
         </div>
       )}
@@ -211,8 +216,8 @@ export function Inbox({
               <Icon />
             </i>
             <span>
-              <b>{n.title}</b>
-              <p>{n.message}</p>
+              <b>{noticeTitle(n.title)}</b>
+              <p>{noticeMessage(n.kind, n.message)}</p>
               <small>
                 {n.cohort} · {stamp(n.created)}
               </small>
@@ -223,7 +228,7 @@ export function Inbox({
       })}
       {batch?.more && (
         <button onClick={() => load(batch.items.at(-1)?.id)}>
-          Показать ещё
+          {tr('Показать ещё')}
         </button>
       )}
     </section>

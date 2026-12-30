@@ -2,6 +2,21 @@ import ExcelJS from 'exceljs'
 import { createWorker, PSM } from 'tesseract.js'
 import { resolve } from 'node:path'
 import { kinds, requireValid } from './db.mjs'
+import messages from './src/messages.json' with { type: 'json' }
+
+export function sheetText(key, language) {
+  return language === 'kk' || language === 'en'
+    ? (messages[key]?.[language] ?? key)
+    : key
+}
+const kindNames = new Map(
+  kinds.flatMap((kind) =>
+    ['ru', 'kk', 'en'].map((lang) => [
+      sheetText(kind, lang).toLowerCase(),
+      kind,
+    ]),
+  ),
+)
 
 export function readLines(text, instructors) {
   return text.split(/\r?\n/).flatMap((line) => {
@@ -13,7 +28,9 @@ export function readLines(text, instructors) {
     const teacher = instructors.find((t) =>
       rest.toLowerCase().includes(t.toLowerCase()),
     )
-    const room = rest.match(/(?:ауд\.?\s*)?(\d{2,4}[а-я]?)\s*$/i)
+    const room = rest.match(
+      /(?:(?:ауд(?:итория)?|rm|room)\.?\s*)?(\d{2,4}[\p{L}]?)\s*$/iu,
+    )
     let subject = rest.replace(room?.[0] ?? '', '').trim()
     if (teacher)
       subject = subject.slice(
@@ -33,7 +50,7 @@ export function readLines(text, instructors) {
 }
 
 let busy = false
-export async function scan(image, instructors) {
+export async function scan(image, instructors, language = 'ru') {
   requireValid(!busy, 'Распознавание уже идёт', 409)
   busy = true
   let worker
@@ -41,7 +58,13 @@ export async function scan(image, instructors) {
     const { copyFile, mkdir } = await import('node:fs/promises')
     const langPath = resolve('data/ocr')
     await mkdir(langPath, { recursive: true })
-    for (const code of ['rus', 'eng']) {
+    const languages =
+      language === 'kk'
+        ? ['kaz', 'rus', 'eng']
+        : language === 'en'
+          ? ['eng', 'rus', 'kaz']
+          : ['rus', 'eng', 'kaz']
+    for (const code of languages) {
       const file = code + '.traineddata.gz'
       await copyFile(
         resolve(
@@ -53,7 +76,7 @@ export async function scan(image, instructors) {
         resolve(langPath, file),
       )
     }
-    worker = await createWorker('rus+eng', 1, {
+    worker = await createWorker(languages.join('+'), 1, {
       langPath,
       cacheMethod: 'none',
       errorHandler: () => {},
@@ -67,9 +90,9 @@ export async function scan(image, instructors) {
   }
 }
 
-export async function spreadsheet(rows) {
+export async function spreadsheet(rows, language = 'ru') {
   const workbook = new ExcelJS.Workbook()
-  const sheet = workbook.addWorksheet('Расписание')
+  const sheet = workbook.addWorksheet(sheetText('Расписание', language))
   sheet.columns = [
     'Дата',
     'Начало',
@@ -78,10 +101,21 @@ export async function spreadsheet(rows) {
     'Преподаватель',
     'Аудитория',
     'Тип',
-  ].map((header, i) => ({ header, width: [16, 12, 12, 32, 28, 16, 20][i] }))
+  ].map((key, i) => ({
+    header: sheetText(key, language),
+    width: [16, 15, 15, 32, 28, 16, 26][i],
+  }))
   sheet.getRow(1).font = { bold: true, color: { argb: 'FF4657CE' } }
   for (const r of rows)
-    sheet.addRow([r.day, r.start, r.end, r.subject, r.teacher, r.room, r.kind])
+    sheet.addRow([
+      r.day,
+      r.start,
+      r.end,
+      r.subject,
+      r.teacher,
+      r.room,
+      sheetText(r.kind, language),
+    ])
   return workbook.xlsx.writeBuffer()
 }
 export async function parseSheet(buffer) {
@@ -107,7 +141,7 @@ export async function parseSheet(buffer) {
       subject,
       teacher,
       room,
-      kind: kind || kinds[0],
+      kind: kindNames.get(kind.toLowerCase()) || kind || kinds[0],
     })
   })
   return { rows }

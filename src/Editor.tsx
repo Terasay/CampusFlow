@@ -1,3 +1,4 @@
+import { useLocale } from './Locale'
 import { useState } from 'react'
 import { ScanLine, Plus, Trash2, Download } from 'lucide-react'
 import { request, type Row, type State } from './model'
@@ -15,6 +16,8 @@ export default function Editor({
   done: (d: string) => void
   existing?: Row & { id: number }
 }) {
+  const { tr, language, errorText } = useLocale()
+
   const blank: Row = {
     day,
     cohort: data.cohort,
@@ -44,7 +47,10 @@ export default function Editor({
         reader.onload = () => setImage(String(reader.result))
         reader.readAsDataURL(file)
       }
-      const result = await request('import' + (photo ? '?photo=1' : ''), file)
+      const result = await request(
+        'import?lang=' + language + (photo ? '&photo=1' : ''),
+        file,
+      )
       if (result.rows.length > 100) throw Error('Загрузите до 100 пар за раз')
       setRaw(result.text || '')
       setRows(result.rows.map((r: Partial<Row>) => ({ ...blank, ...r })))
@@ -78,8 +84,8 @@ export default function Editor({
         <>
           <label className="drop">
             <ScanLine />
-            Выбрать фото или Excel
-            <small>JPG, PNG, XLSX · до 8 МБ</small>
+            {tr('Выбрать фото или Excel')}
+            <small>{tr('JPG, PNG, XLSX · до 8 МБ')}</small>
             <input
               hidden
               type="file"
@@ -93,24 +99,25 @@ export default function Editor({
             />
           </label>
           <p>
-            Для фото снимите один день крупно. Пример строки
+            {tr('Для фото снимите один день крупно. Пример строки')}
             <br />
-            09:00 – 10:20 Алгоритмы {data.instructors[0]} 302
+            {tr('09:00 – 10:20 Алгоритмы')} {data.instructors[0]} 302
           </p>
-          <a href="/api/export?template=1">
-            <Download /> Скачать шаблон Excel
+          <a href={'/api/export?template=1&lang=' + language}>
+            <Download /> {tr('Скачать шаблон Excel')}
           </a>
           {image && <img className="preview" src={image} />}
           {raw && (
             <details>
-              <summary>Распознанный текст</summary>
+              <summary>{tr('Распознанный текст')}</summary>
               <pre>{raw}</pre>
             </details>
           )}
           {!!rows.length && (
             <p>
-              Сверьте все строки перед публикацией. Для фото выбрана дата из
-              расписания.
+              {tr(
+                'Сверьте все строки перед публикацией. Для фото выбрана дата из расписания.',
+              )}
             </p>
           )}
         </>
@@ -143,9 +150,11 @@ export default function Editor({
               {label}
               {options ? (
                 <select {...props}>
-                  <option value="">Выберите</option>
+                  <option value="">{tr('Выберите')}</option>
                   {options.map((s) => (
-                    <option key={s}>{s}</option>
+                    <option value={s} key={s}>
+                      {k === 'kind' ? tr(s) : s}
+                    </option>
                   ))}
                 </select>
               ) : (
@@ -162,11 +171,11 @@ export default function Editor({
           <section className="fields" key={i}>
             <div className="row">
               <b>
-                Пара {i + 1} · {data.cohort}
+                {tr('Пара')} {i + 1} · {data.cohort}
               </b>
               {!existing && (
                 <button
-                  aria-label="Убрать строку"
+                  aria-label={tr('Убрать строку')}
                   onClick={() => setRows(rows.filter((_, j) => j !== i))}
                 >
                   <Trash2 />
@@ -174,21 +183,21 @@ export default function Editor({
               )}
             </div>
             <div className="triple">
-              {field('day', 'Дата', undefined, 'date')}
-              {field('start', 'Начало', undefined, 'time')}
-              {field('end', 'Конец', undefined, 'time')}
+              {field('day', tr('Дата'), undefined, 'date')}
+              {field('start', tr('Начало'), undefined, 'time')}
+              {field('end', tr('Конец'), undefined, 'time')}
             </div>
             <div className="double">
-              {field('subject', 'Предмет')}
-              {field('teacher', 'Преподаватель', data.instructors)}
-              {field('room', 'Аудитория')}
-              {field('kind', 'Тип', data.kinds)}
+              {field('subject', tr('Предмет'))}
+              {field('teacher', tr('Преподаватель'), data.instructors)}
+              {field('room', tr('Аудитория'))}
+              {field('kind', tr('Тип'), data.kinds)}
             </div>
           </section>
         )
       })}
       <footer>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{errorText(error)}</p>}
         <div className="row">
           {!existing && (
             <button
@@ -198,7 +207,7 @@ export default function Editor({
               }
             >
               <Plus />
-              Строка
+              {tr('Строка')}
             </button>
           )}
           <button
@@ -206,7 +215,7 @@ export default function Editor({
             disabled={!!busy || !rows.length}
             onClick={save}
           >
-            {busy || 'Опубликовать'}
+            {tr(busy) || tr('Опубликовать')}
           </button>
         </div>
       </footer>

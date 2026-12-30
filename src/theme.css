@@ -1,0 +1,360 @@
+:root {
+  --text: #192340;
+  --canvas: #f5f7fc;
+  --paper: white;
+  --action: #4655df;
+  --secondary: #465574;
+  --inset: #e9edf6;
+  --subtle: #f4f6fa;
+  --tint: #edf0ff;
+  --mint: #e1f7f2;
+  --green: #136756;
+  --danger: #a52041;
+  --danger-bg: #ffedf0;
+  --sky: #bfeee5;
+  --sky-text: #192f56;
+  --sky-sub: #315774;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --text: #f1f4ff;
+  --canvas: #101522;
+  --paper: #1a2234;
+  --action: #505edc;
+  --secondary: #c2cce1;
+  --inset: #293349;
+  --subtle: #222d41;
+  --tint: #2a3458;
+  --mint: #183b3f;
+  --green: #83e3c8;
+  --danger: #ffadc1;
+  --danger-bg: #452639;
+  --sky: #1c3850;
+  --sky-text: #edf9ff;
+  --sky-sub: #c5e5ef;
+  --line: #343f55;
+  --muted: #adb9d0;
+  --blue: #a6b4ff;
+}
+[data-theme='dark'] .primary:hover {
+  background: #5866e3;
+}
+[data-theme='dark'] .orange {
+  background: #453326;
+  color: #ffc88d;
+}
+[data-theme='dark'] .c1 {
+  background: #173f40;
+  color: #70d4c3;
+}
+[data-theme='dark'] .c2 {
+  background: #453326;
+  color: #ffc88d;
+}
+[data-theme='dark'] .c3 {
+  background: #393154;
+  color: #d2b3fa;
+}
+[data-theme='dark'] .c4 {
+  background: #492d43;
+  color: #ffaad2;
+}
+[data-theme='dark'] .c5 {
+  background: #203b55;
+  color: #93d8ff;
+}
+[data-theme='dark'] .bell span {
+  border-color: var(--paper);
+}
+[data-theme='dark'] dialog::backdrop {
+  background: #050a17a1;
+}
+[data-theme='dark'] [role='status'] {
+  background: #e0e7ff;
+  color: #192340;
+}
+[data-theme='dark'] .hero:hover {
+  color: var(--sky-text);
+  box-shadow: 0 0 0 2px var(--blue);
+}
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: #97a7bf;
+}
+[data-theme='dark'] .drop {
+  border-color: #606eb0;
+}
+select option {
+  background: var(--paper);
+  color: var(--text);
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.welcomeContainer {
+  width: min(920px, 100%);
+  min-width: 0;
+}
+.welcomeContainer .preferences {
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+.preferences {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--secondary);
+}
+.preferences label,
+.preferences button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: 39px;
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  background: var(--paper);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.preferences label:hover,
+.preferences button:hover {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.preferences label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.preferences select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  padding: 0;
+}
+.preferences span {
+  font-size: 12px;
+  font-weight: 800;
+}
+.preferences button {
+  width: 39px;
+  padding: 0;
+}
+.preferences svg {
+  width: 17px;
+  height: 17px;
+}
+header .accountButtons {
+  gap: 12px;
+}
+header nav {
+  gap: 16px;
+}
+header nav button {
+  gap: 7px;
+}
+header .profile span {
+  max-width: 144px;
+}
+header .profile span small {
+  overflow-wrap: normal;
+}
+.brand {
+  white-space: nowrap;
+}
+.heading .actions {
+  justify-content: flex-end;
+}
+.stack .row,
+.actions,
+footer.row,
+.calendar > .row {
+  flex-wrap: wrap;
+}
+.calendar .actions {
+  flex-wrap: nowrap;
+}
+.course > span {
+  text-align: center;
+}
+.taskcard .row,
+.workload .row {
+  flex-wrap: wrap;
+}
+.uploadwork .filechoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.filechoice b {
+  background: var(--tint);
+  color: var(--blue);
+  padding: 6px 10px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.filechoice input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.filechoice:focus-within {
+  outline: 2px solid var(--blue);
+}
+@media (max-width: 1230px) {
+  header .profile span {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  header nav button svg {
+    display: none;
+  }
+  header nav {
+    gap: 10px;
+  }
+  header .brand {
+    font-size: 20px;
+  }
+  header .accountButtons {
+    gap: 9px;
+  }
+}
+@media (max-width: 860px) {
+  header .wrap {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 14px;
+  }
+  header nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    height: 48px;
+    gap: 3px;
+  }
+  .heading .actions {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 800px) {
+  .welcomeContainer {
+    max-width: 500px;
+  }
+  .heading h1 {
+    font-size: 27px;
+  }
+  .row .actions {
+    flex-wrap: wrap;
+  }
+  .calendar .row .actions {
+    flex-wrap: nowrap;
+  }
+  .calendar .row {
+    gap: 5px;
+  }
+  header .profile svg {
+    display: none;
+  }
+  header .brand {
+    font-size: 18px;
+    gap: 6px;
+  }
+  header .brand svg {
+    width: 31px;
+    height: 31px;
+  }
+  .accountButtons .preferences label svg {
+    display: none;
+  }
+  .accountButtons .preferences {
+    gap: 4px;
+  }
+  .accountButtons .preferences button,
+  .bell,
+  .profile i {
+    height: 34px;
+    width: 34px;
+    padding: 0;
+  }
+  .accountButtons .preferences label {
+    height: 34px;
+    padding: 0 8px;
+  }
+  .accountButtons .preferences span {
+    font-size: 11px;
+  }
+  .tabs {
+    flex-wrap: wrap;
+  }
+  .register {
+    grid-template-columns: minmax(0, 1fr) 39% 20%;
+  }
+  .register small {
+    font-size: 11px;
+  }
+  .record > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .stats .row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .record b {
+    overflow-wrap: anywhere;
+  }
+  .segments button {
+    overflow-wrap: normal;
+  }
+  .daytitle span {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 390px) {
+  .accountButtons .preferences label {
+    padding: 0 6px;
+  }
+  header .brand {
+    font-size: 16px;
+  }
+  header .brand svg {
+    width: 26px;
+    height: 26px;
+  }
+  header .accountButtons {
+    gap: 6px;
+  }
+  header nav button {
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .heading h1 {
+    font-size: 25px;
+  }
+  .stack .row button.link {
+    font-size: 12px;
+  }
+  .record {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tabs button {
+    min-width: 90px;
+  }
+  .taskfilters .segments button {
+    padding: 9px 4px;
+  }
+}

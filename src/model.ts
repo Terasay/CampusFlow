@@ -76,20 +76,6 @@ export type Details = {
 }
 export const localTime = (ms: number) =>
   new Date(ms + 5 * 3600000).toISOString().slice(0, 16)
-export const stamp = (ms: number) => {
-  const [day, time] = localTime(ms).split('T')
-  return (
-    date(day, {
-      day: 'numeric',
-      month: 'short',
-      ...(day.slice(0, 4) !== localTime(Date.now()).slice(0, 4)
-        ? { year: 'numeric' }
-        : {}),
-    }) +
-    ' · ' +
-    time
-  )
-}
 export type State = {
   today: string
   profile: Profile
@@ -118,10 +104,6 @@ export const presence: Record<string, string> = {
 }
 export const shift = (d: string, i: number) =>
   new Date(Date.parse(d) + 86400000 * i).toISOString().slice(0, 10)
-export const date = (
-  d: string,
-  format: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' },
-) => new Date(d).toLocaleDateString('ru-RU', { timeZone: 'UTC', ...format })
 export const sessionEvents =
   typeof BroadcastChannel === 'function'
     ? new BroadcastChannel('campusflow-session')

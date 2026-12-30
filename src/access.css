@@ -8,16 +8,16 @@
   width: min(920px, 100%);
   display: grid;
   grid-template-columns: 46% 54%;
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 28px;
   overflow: hidden;
   box-shadow: 0 20px 70px #23375d10;
 }
 .intro {
-  background: #bfeee5 url('/campus.svg') center bottom/100% auto no-repeat;
+  background: var(--sky) url('/campus.svg') center bottom/100% auto no-repeat;
   padding: 42px 38px 196px;
-  color: #192f56;
+  color: var(--sky-text);
   min-height: 550px;
 }
 .intro h1 {
@@ -27,11 +27,11 @@
 }
 .intro p {
   font-size: 16px;
-  color: #355673;
+  color: var(--sky-sub);
   line-height: 1.6;
 }
 .intro svg {
-  background: var(--blue);
+  background: var(--action);
   color: white;
   padding: 5px;
   border-radius: 12px;
@@ -79,7 +79,7 @@
 }
 .school:disabled {
   opacity: 1;
-  background: #f3f4ff;
+  background: var(--tint);
   color: var(--blue);
 }
 .secret,
@@ -94,7 +94,7 @@
   font: 14px monospace;
 }
 .issued {
-  background: #e7faf4;
+  background: var(--mint);
   padding: 14px;
   border-radius: 14px;
 }
@@ -140,7 +140,7 @@
 }
 .setup {
   margin-bottom: 20px;
-  background: #e1f7f2;
+  background: var(--mint);
   flex-wrap: wrap;
 }
 .setup p {
