@@ -1,0 +1,487 @@
+import { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  CalendarDays,
+  BookOpen,
+  ChartNoAxesCombined,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  Plus,
+  ScanLine,
+  MapPin,
+  UserRound,
+  CodeXml,
+  Database,
+  Network,
+  Languages,
+  Sigma,
+  Workflow,
+  X,
+  ArrowUpRight,
+  Download,
+  Users,
+  CalendarCheck,
+  Clock3,
+  Trash2,
+} from 'lucide-react'
+import '@fontsource-variable/manrope'
+import './style.css'
+import { request, date, shift, roles, type State, type Lesson } from './model'
+import Editor from './Editor'
+import { Book, Journal } from './Journal'
+
+const pages = ['Расписание', 'Журнал', 'Статистика']
+const nav = [CalendarDays, BookOpen, ChartNoAxesCombined]
+const icons = [CodeXml, Database, Network, Languages, Sigma, Workflow]
+const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((s) => s[0])
+    .join('')
+function Stats({ data, short = false }: { data: State; short?: boolean }) {
+  const grades = data.marks.filter((m) => m.grade !== null)
+  const visits = data.marks.filter((m) => m.presence)
+  const avg = (ms: typeof grades) =>
+    ms.length
+      ? (ms.reduce((n, m) => n + (m.grade || 0), 0) / ms.length).toFixed(1)
+      : '—'
+  return (
+    <div className="panel stats">
+      <h2>
+        {data.profile.role === 'student'
+          ? 'Мои результаты'
+          : data.profile.role === 'teacher'
+            ? 'Мои занятия'
+            : 'По группе'}
+      </h2>
+      <div className="row">
+        <span>Средний балл</span>
+        <b>{avg(grades)}</b>
+      </div>
+      <div className="row">
+        <span>Посещаемость</span>
+        <b>
+          {visits.length
+            ? Math.round(
+                (visits.filter((m) => m.presence !== 'absent').length * 100) /
+                  visits.length,
+              ) + '%'
+            : '—'}
+        </b>
+      </div>
+      <div className="row">
+        <span>Оценок</span>
+        <b>{grades.length}</b>
+      </div>
+      {!short && (
+        <>
+          <h2>Средний балл по предметам</h2>
+          {[...new Set(grades.map((m) => m.subject))].map((s) => {
+            const value = avg(grades.filter((m) => m.subject === s))
+            return (
+              <div className="row" key={s}>
+                <span>{s}</span>
+                <meter value={Number(value)} max="100" />
+                <b>{value}</b>
+              </div>
+            )
+          })}
+        </>
+      )}
+    </div>
+  )
+}
+
+function App() {
+  const [data, set] = useState<State>()
+  const [day, select] = useState('')
+  const [page, go] = useState(0)
+  const [modal, show] = useState('')
+  const [lesson, pick] = useState<Lesson>()
+  const [alert, warn] = useState('')
+  const [notice, notify] = useState('')
+  const dialog = useRef<HTMLDialogElement>(null)
+  async function refresh(group = data?.cohort || '') {
+    try {
+      const result = await request('state?group=' + encodeURIComponent(group))
+      set(result)
+      select((d) => d || result.today)
+      warn('')
+    } catch (e) {
+      warn((e as Error).message)
+    }
+  }
+  useEffect(() => {
+    refresh()
+  }, [])
+  useEffect(() => {
+    if (modal) dialog.current?.showModal()
+    else dialog.current?.close()
+    warn('')
+  }, [modal])
+  useEffect(() => {
+    if (notice) {
+      const id = setTimeout(() => notify(''), 3000)
+      return () => clearTimeout(id)
+    }
+  }, [notice])
+  if (!data) return <main>{alert || 'Загрузка…'}</main>
+  const { profile, cohort, today, lessons } = data
+  const admin = profile.role === 'admin'
+  const week = Array.from({ length: 7 }, (_, i) =>
+    shift(day, i - ((new Date(day).getUTCDay() + 6) % 7)),
+  )
+  const daily = lessons.filter((l) => l.day === day)
+  const next = lessons.find(
+    (l) =>
+      l.day + 'T' + l.start >
+      new Date(Date.now() + 18000000).toISOString().slice(0, 16),
+  )
+  const open = (l: Lesson, title = 'О паре') => {
+    pick(l)
+    show(title)
+  }
+  const done = (msg: string) => {
+    show('')
+    refresh()
+    notify(msg)
+  }
+  const canGrade =
+    lesson &&
+    lesson.day <= today &&
+    (admin || (profile.role === 'teacher' && profile.name === lesson.teacher))
+  return (
+    <>
+      <header>
+        <div className="wrap">
+          <div className="brand">
+            <svg width="37" height="37" viewBox="0 0 40 40">
+              <rect width="40" height="40" rx="12" fill="#4655e5" />
+              <path
+                d="M6 15L20 8l14 7-14 7zM10 21l10 5 10-5v6l-10 5-10-5z"
+                fill="white"
+              />
+            </svg>
+            CampusFlow
+          </div>
+          <nav>
+            {pages.map((title, i) => {
+              const Icon = nav[i]
+              return (
+                <button
+                  key={title}
+                  className={page === i ? 'active' : ''}
+                  onClick={() => go(i)}
+                >
+                  <Icon />
+                  {title}
+                </button>
+              )
+            })}
+          </nav>
+          <button className="profile" onClick={() => show('Демо-профили')}>
+            <i>{initials(profile.name)}</i>
+            <span>
+              {profile.name}
+              <small>{roles[profile.role]} · Демо</small>
+            </span>
+            <ChevronsUpDown />
+          </button>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="row heading">
+          <div>
+            <h1>{pages[page]}</h1>
+            <div className="sub">
+              <Users />
+              {profile.role === 'student' ? (
+                cohort
+              ) : (
+                <select
+                  aria-label="Группа"
+                  value={cohort}
+                  onChange={(e) => refresh(e.target.value)}
+                >
+                  {data.groups.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              )}
+              <span>Информационные системы</span>
+            </div>
+          </div>
+          {admin && page === 0 && (
+            <div className="actions">
+              <button onClick={() => show('Импорт расписания')}>
+                <ScanLine />
+                Импорт
+              </button>
+              <button className="primary" onClick={() => show('Новая пара')}>
+                <Plus />
+                Добавить пару
+              </button>
+            </div>
+          )}
+        </div>
+        {alert && !modal && <p role="alert">{alert}</p>}
+        {page === 0 ? (
+          <div className="layout">
+            <div>
+              <section className="panel calendar">
+                <div className="row">
+                  <h2>
+                    {date(day, { month: 'long', year: 'numeric' }).replace(
+                      ' г.',
+                      '',
+                    )}
+                  </h2>
+                  <div className="actions">
+                    <button
+                      aria-label="Предыдущая неделя"
+                      onClick={() => select(shift(day, -7))}
+                    >
+                      <ChevronLeft />
+                    </button>
+                    <button onClick={() => select(today)}>Сегодня</button>
+                    <button
+                      aria-label="Следующая неделя"
+                      onClick={() => select(shift(day, 7))}
+                    >
+                      <ChevronRight />
+                    </button>
+                  </div>
+                </div>
+                <div className="days">
+                  {week.map((d, i) => (
+                    <button
+                      key={d}
+                      title={date(d)}
+                      className={
+                        d === day ? 'chosen' : d === today ? 'today' : ''
+                      }
+                      onClick={() => select(d)}
+                    >
+                      {weekdays[i]}
+                      <b>{Number(d.slice(-2))}</b>
+                      <div>
+                        {lessons
+                          .filter((l) => l.day === d)
+                          .slice(0, 5)
+                          .map((l) => (
+                            <em key={l.id} />
+                          ))}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <div className="row daytitle">
+                <h2>
+                  {date(day, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </h2>
+                <span>
+                  {daily.length}{' '}
+                  {daily.length === 1
+                    ? 'пара'
+                    : daily.length > 1 && daily.length < 5
+                      ? 'пары'
+                      : 'пар'}
+                </span>
+              </div>
+              {!daily.length && (
+                <div className="panel empty">
+                  <CalendarCheck />
+                  <h2>На этот день пар нет</h2>
+                </div>
+              )}
+              {daily.map((l) => {
+                const index = Math.max(0, data.subjects.indexOf(l.subject))
+                const Icon = icons[index]
+                return (
+                  <button className="lesson" key={l.id} onClick={() => open(l)}>
+                    <div className="time">
+                      {l.start}
+                      <small>{l.end}</small>
+                    </div>
+                    <div className="panel course">
+                      <i className={'c' + index}>
+                        <Icon />
+                      </i>
+                      <div className="desc">
+                        <b>{l.subject}</b>
+                        <small>
+                          <UserRound />
+                          {l.teacher}
+                          <MapPin />
+                          Ауд. {l.room}
+                        </small>
+                      </div>
+                      <span>{l.kind}</span>
+                      <ChevronRight />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+            <aside>
+              {next && (
+                <button
+                  className="hero"
+                  onClick={() => {
+                    select(next.day)
+                    open(next)
+                  }}
+                >
+                  <div className="row">
+                    <span>
+                      <Clock3 />
+                      Ближайшая пара
+                    </span>
+                    <ArrowUpRight />
+                  </div>
+                  <h2>{next.subject}</h2>
+                  <b>
+                    {next.day === today
+                      ? 'Сегодня'
+                      : next.day === shift(today, 1)
+                        ? 'Завтра'
+                        : date(next.day)}{' '}
+                    · {next.start} – {next.end}
+                  </b>
+                  <small>
+                    <MapPin />
+                    Аудитория {next.room}
+                  </small>
+                </button>
+              )}
+              <Stats data={data} short />
+              {admin && (
+                <a
+                  className="export"
+                  href={'/api/export?group=' + encodeURIComponent(cohort)}
+                >
+                  <Download />
+                  Расписание в Excel
+                </a>
+              )}
+            </aside>
+          </div>
+        ) : page === 1 ? (
+          <Journal data={data} open={(l) => open(l, 'Журнал пары')} />
+        ) : (
+          <Stats data={data} />
+        )}
+      </main>
+      {notice && <div role="status">{notice}</div>}
+      <dialog ref={dialog} onCancel={() => show('')}>
+        <div className="row modalhead">
+          <h2>{modal}</h2>
+          <button aria-label="Закрыть" onClick={() => show('')}>
+            <X />
+          </button>
+        </div>
+        {modal === 'Демо-профили' && (
+          <>
+            <p>Выберите роль для проверки на вымышленных данных.</p>
+            {data.profiles.map((p, index) => (
+              <button
+                className="person"
+                key={p.name}
+                onClick={async () => {
+                  await request('demo', { index })
+                  go(0)
+                  show('')
+                  await refresh(p.cohort || cohort)
+                }}
+              >
+                <i>{initials(p.name)}</i>
+                {p.name}
+                <small>
+                  {roles[p.role]} {p.cohort}
+                </small>
+              </button>
+            ))}
+          </>
+        )}
+        {(modal === 'Новая пара' ||
+          modal === 'Импорт расписания' ||
+          modal === 'Перенести пару') && (
+          <Editor
+            existing={modal === 'Перенести пару' ? lesson : undefined}
+            data={data}
+            day={day}
+            upload={modal === 'Импорт расписания'}
+            done={(d) => {
+              select(d)
+              done('Расписание опубликовано')
+            }}
+          />
+        )}
+        {lesson && modal === 'Журнал пары' && (
+          <Book
+            lesson={lesson}
+            data={data}
+            done={() => done('Журнал сохранён')}
+          />
+        )}
+        {lesson && modal === 'О паре' && (
+          <>
+            <h2>{lesson.subject}</h2>
+            <p>
+              {date(lesson.day)} · {lesson.start} – {lesson.end} · {lesson.kind}
+            </p>
+            <p>
+              {lesson.teacher} · Ауд. {lesson.room} · {lesson.cohort}
+            </p>
+            <div className="row" style={{ flexWrap: 'wrap' }}>
+              {admin && (
+                <>
+                  <button onClick={() => show('Перенести пару')}>
+                    Изменить
+                  </button>
+                  <button onClick={() => show('Удалить пару?')}>
+                    <Trash2 />
+                    Удалить
+                  </button>
+                </>
+              )}
+              {canGrade && (
+                <button className="primary" onClick={() => show('Журнал пары')}>
+                  Открыть журнал
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {lesson && modal === 'Удалить пару?' && (
+          <>
+            <p>
+              {lesson.subject} · {date(lesson.day)} · {lesson.start}
+            </p>
+            <button
+              onClick={async () => {
+                try {
+                  await request('lessons/' + lesson.id, undefined, 'DELETE')
+                  done('Пара удалена')
+                } catch (e) {
+                  warn((e as Error).message)
+                }
+              }}
+            >
+              Подтвердить удаление
+            </button>
+          </>
+        )}
+        {alert && <p role="alert">{alert}</p>}
+      </dialog>
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

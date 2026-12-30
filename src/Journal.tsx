@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import {
+  date,
+  presence,
+  request,
+  type State,
+  type Lesson,
+  type Entry,
+} from './model'
+
+export function Book({
+  data,
+  lesson,
+  done,
+}: {
+  data: State
+  lesson: Lesson
+  done: () => void
+}) {
+  const [error, setError] = useState('')
+  const [entries, set] = useState<Entry[]>(
+    data.students.map((s) => {
+      const m = data.marks.find(
+        (m) => m.lesson === lesson.id && m.student === s.id,
+      )
+      return {
+        student: s.id,
+        grade: m?.grade ?? null,
+        presence: m?.presence || '',
+      }
+    }),
+  )
+  function update(i: number, value: Partial<Entry>) {
+    set(entries.map((e, j) => (i === j ? { ...e, ...value } : e)))
+  }
+  return (
+    <>
+      <p>
+        {lesson.subject} · {date(lesson.day)} · {lesson.start}
+      </p>
+      <div className="register">
+        <small>Студент</small>
+        <small>Посещение</small>
+        <small>Балл / 100</small>
+      </div>
+      {entries.map((e, i) => (
+        <div key={e.student} className="register">
+          <b>{data.students[i].name}</b>
+          <select
+            aria-label="Посещение"
+            value={e.presence}
+            onChange={(v) => update(i, { presence: v.target.value })}
+          >
+            {Object.entries(presence).map(([key, v]) => (
+              <option key={key} value={key}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label="Балл"
+            type="number"
+            min="0"
+            max="100"
+            placeholder="—"
+            value={e.grade ?? ''}
+            onChange={(v) =>
+              update(i, {
+                grade: v.target.value === '' ? null : Number(v.target.value),
+              })
+            }
+          />
+        </div>
+      ))}
+      {error && <p role="alert">{error}</p>}
+      <footer className="row">
+        <button
+          onClick={() =>
+            set(entries.map((e) => ({ ...e, presence: 'present' })))
+          }
+        >
+          Все на паре
+        </button>
+        <button
+          className="primary"
+          onClick={async () => {
+            try {
+              await request('marks', { lesson: lesson.id, entries })
+              done()
+            } catch (e) {
+              setError((e as Error).message)
+            }
+          }}
+        >
+          Сохранить
+        </button>
+      </footer>
+    </>
+  )
+}
+
+export function Journal({
+  data,
+  open,
+}: {
+  data: State
+  open: (l: Lesson) => void
+}) {
+  const [subject, choose] = useState('')
+  const student = data.profile.role === 'student'
+  const all = data.lessons
+    .filter(
+      (l) =>
+        l.day <= data.today &&
+        (data.profile.role !== 'teacher' || data.profile.name === l.teacher),
+    )
+    .reverse()
+  const lessons = all.filter((l) => !subject || subject === l.subject)
+  return (
+    <div className="panel">
+      <div className="row">
+        <h2>{student ? 'Мои оценки' : 'Занятия группы'}</h2>
+        <select
+          aria-label="Дисциплина"
+          value={subject}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">Все предметы</option>
+          {[...new Set(all.map((l) => l.subject))].map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+      </div>
+      {!lessons.length && <p>Нет занятий</p>}
+      {lessons.map((l) => {
+        const marks = data.marks.filter((m) => m.lesson === l.id)
+        const m = marks[0]
+        return (
+          <div key={l.id} className="record">
+            <span>
+              {date(l.day)}
+              <small>{l.start}</small>
+            </span>
+            <b>
+              {l.subject}
+              <small>{l.teacher}</small>
+            </b>
+            {student ? (
+              <span>
+                {presence[m?.presence || '']} <strong>{m?.grade ?? '—'}</strong>
+              </span>
+            ) : (
+              <button onClick={() => open(l)}>
+                Журнал · {marks.length}/{data.students.length}
+              </button>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
