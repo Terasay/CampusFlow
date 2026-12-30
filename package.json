@@ -6,7 +6,7 @@
     "dev": "node server.mjs --dev",
     "build": "tsc --noEmit && vite build",
     "start": "node server.mjs",
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs accounts.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

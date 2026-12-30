@@ -2,85 +2,36 @@ import { DatabaseSync } from 'node:sqlite'
 
 export const dateAt = (n = 0) =>
   new Date(Date.now() + 5 * 3600000 + n * 86400000).toISOString().slice(0, 10)
-export const groups = ['ИС-23-1', 'ИС-23-2']
-export const instructors = [
-  'Алия Омарова',
-  'Тимур Сериков',
-  'Мария Ким',
-  'Данияр Ахметов',
-]
-export const subjects = [
-  'Веб-разработка',
-  'Базы данных',
-  'Компьютерные сети',
-  'Английский язык',
-  'Высшая математика',
-  'Алгоритмы',
-]
-const times = [
-  ['09:00', '10:20'],
-  ['10:40', '12:00'],
-  ['13:00', '14:20'],
-  ['14:40', '16:00'],
-]
+
 export const kinds = ['Лекция', 'Практика', 'Лабораторная']
 export function openDatabase(file) {
   const db = new DatabaseSync(file)
-  db.exec(`PRAGMA foreign_keys = ON;
-    CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, name TEXT, cohort TEXT);
-    CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY, cohort TEXT, day TEXT, start TEXT, end TEXT, subject TEXT, teacher TEXT, room TEXT, kind TEXT);
-    CREATE TABLE IF NOT EXISTS marks(lesson INTEGER REFERENCES lessons, student INTEGER REFERENCES students, grade INTEGER, presence TEXT, PRIMARY KEY(lesson,student));`)
-  if (db.prepare('SELECT 1 FROM students').get()) return db
-  db.exec('BEGIN')
-  for (const [g, cohort] of groups.entries()) {
-    for (const name of g
-      ? ['Дана Шарипова', 'Арман Оспанов', 'Илья Петров']
-      : [
-          'Амина Садыкова',
-          'Алан Нуров',
-          'Виктория Ли',
-          'Ерасыл Исаев',
-          'София Орлова',
-          'Тимур Алиев',
-        ])
-      db.prepare('INSERT INTO students(name,cohort) VALUES (?,?)').run(
-        name,
-        cohort,
-      )
-    for (let i = -10; i <= 20; i++) {
-      const day = dateAt(i)
-      if (new Date(day).getUTCDay() === 0 && i !== 0) continue
-      for (let j = 0; j < (i % 2 === 0 ? 4 : 3); j++) {
-        const k = (j + 2 * g + 30 + i) % 6
-        const teacher = instructors[(j + g + 20 + i) % 4]
-        const id = db
-          .prepare('INSERT INTO lessons VALUES(NULL,?,?,?,?,?,?,?,?)')
-          .run(
-            cohort,
-            day,
-            ...times[j],
-            subjects[k],
-            teacher,
-            ['302', '215', '408', '107'][j + g > 3 ? 0 : j + g],
-            kinds[(j + 30 + i) % 3],
-          ).lastInsertRowid
-        if (i < 0)
-          for (const { id: student } of db
-            .prepare('SELECT id FROM students WHERE cohort=?')
-            .all(cohort))
-            db.prepare('INSERT INTO marks VALUES(?,?,?,?)').run(
-              id,
-              student,
-              74 + ((id * 7 + student * 5) % 27),
-              'present',
-            )
-      }
-    }
-  }
-  db.exec('COMMIT')
+  db.exec(`PRAGMA foreign_keys=ON;
+ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password TEXT NOT NULL,recovery TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS schools(id INTEGER PRIMARY KEY,name TEXT NOT NULL,city TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users, school INTEGER REFERENCES schools,expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS cohorts(school INTEGER REFERENCES schools,name TEXT NOT NULL,PRIMARY KEY(school,name));
+ CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY,school INTEGER NOT NULL REFERENCES schools,user INTEGER REFERENCES users,role TEXT NOT NULL CHECK(role IN ('teacher','student','admin')),name TEXT NOT NULL,cohort TEXT,active INTEGER NOT NULL DEFAULT 1, UNIQUE(school,user), FOREIGN KEY(school,cohort) REFERENCES cohorts);
+ CREATE UNIQUE INDEX IF NOT EXISTS teacher_names ON members(school,name) WHERE role='teacher';
+ CREATE TABLE IF NOT EXISTS invites(member INTEGER PRIMARY KEY REFERENCES members,hash TEXT UNIQUE NOT NULL,expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY,cohort TEXT NOT NULL,day TEXT,start TEXT,end TEXT,subject TEXT,teacher TEXT NOT NULL,room TEXT,kind TEXT,school INTEGER NOT NULL REFERENCES schools,FOREIGN KEY(school,cohort) REFERENCES cohorts);
+ CREATE INDEX IF NOT EXISTS timetable ON lessons(school,cohort,day,start);
+ CREATE TABLE IF NOT EXISTS marks(lesson INTEGER REFERENCES lessons,student INTEGER REFERENCES members,grade INTEGER,presence TEXT,PRIMARY KEY(lesson,student));`)
   return db
 }
-
+export function directory(db, school) {
+  const groups = db
+    .prepare('SELECT name FROM cohorts WHERE school=? ORDER BY name')
+    .all(school)
+    .map((g) => g.name)
+  const instructors = db
+    .prepare(
+      "SELECT name FROM members WHERE school=? AND role='teacher' AND active=1 ORDER BY name",
+    )
+    .all(school)
+    .map((t) => t.name)
+  return { groups, instructors }
+}
 export function requireValid(
   condition,
   message = 'Проверьте данные',
@@ -88,7 +39,8 @@ export function requireValid(
 ) {
   if (!condition) throw Object.assign(new Error(message), { status })
 }
-export function publish(db, rows, replaceId = null) {
+export function publish(db, school, rows, replaceId = null) {
+  const { groups, instructors } = directory(db, school)
   requireValid(
     Array.isArray(rows) && rows.length && rows.length <= 100,
     'Допустимо от 1 до 100 пар',
@@ -96,7 +48,9 @@ export function publish(db, rows, replaceId = null) {
   db.exec('BEGIN IMMEDIATE')
   try {
     if (replaceId !== null) {
-      const old = db.prepare('SELECT * FROM lessons WHERE id=?').get(replaceId)
+      const old = db
+        .prepare('SELECT * FROM lessons WHERE id=? AND school=?')
+        .get(replaceId, school)
       requireValid(
         old && rows.length === 1 && old.cohort === rows[0].cohort,
         'Пара не найдена',
@@ -136,8 +90,10 @@ export function publish(db, rows, replaceId = null) {
       )
       const room = r.room.trim().toLowerCase()
       const conflict = db
-        .prepare('SELECT * FROM lessons WHERE day=? AND start<? AND end>?')
-        .all(r.day, r.end, r.start)
+        .prepare(
+          'SELECT * FROM lessons WHERE school=? AND day=? AND start<? AND end>?',
+        )
+        .all(school, r.day, r.end, r.start)
         .find(
           (v) =>
             v.cohort === r.cohort ||
@@ -162,7 +118,7 @@ export function publish(db, rows, replaceId = null) {
           ),
           409,
         )
-      db.prepare('INSERT INTO lessons VALUES(?,?,?,?,?,?,?,?,?)').run(
+      db.prepare('INSERT INTO lessons VALUES(?,?,?,?,?,?,?,?,?,?)').run(
         replaceId,
         r.cohort,
         r.day,
@@ -172,6 +128,7 @@ export function publish(db, rows, replaceId = null) {
         r.teacher,
         r.room.trim(),
         r.kind,
+        school,
       )
     }
     db.exec('COMMIT')

@@ -1,12 +1,10 @@
 import express from 'express'
 import { mkdirSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
+import { accounts, admin } from './accounts.mjs'
 import { pathToFileURL } from 'node:url'
 import {
   dateAt,
-  groups,
-  instructors,
-  subjects,
+  directory,
   kinds,
   openDatabase,
   publish,
@@ -16,15 +14,6 @@ import { scan, parseSheet, spreadsheet } from './import.mjs'
 
 export function application(db) {
   const app = express()
-  const sessions = new Map()
-  const profiles = [
-    { name: 'Айдана Ермекова', role: 'admin' },
-    ...instructors.map((name) => ({ name, role: 'teacher' })),
-    ...db
-      .prepare('SELECT * FROM students')
-      .all()
-      .map((s) => ({ ...s, role: 'student' })),
-  ]
   app.use(
     '/api',
     (req, res, next) => {
@@ -36,80 +25,94 @@ export function application(db) {
       )
       if (req.method !== 'GET')
         requireValid(req.get('x-campus') === '1', 'Доступ закрыт', 403)
-      let sid = req.headers.cookie?.match(/(?:^|; )campus=([\w-]+)/)?.[1]
-      if (!sessions.has(sid)) {
-        sid = randomUUID()
-        sessions.set(sid, 0)
-        res.cookie('campus', sid, { httpOnly: true, sameSite: 'strict' })
-      }
-      req.sid = sid
-      req.profile = profiles[sessions.get(sid)]
       next()
     },
     express.json(),
   )
-  const admin = (req, res, next) => {
-    requireValid(req.profile.role === 'admin', 'Только для администратора', 403)
-    next()
-  }
-  app.post('/api/demo', (req, res) => {
-    requireValid(Number.isInteger(req.body.index) && profiles[req.body.index])
-    sessions.set(req.sid, req.body.index)
-    res.json(true)
-  })
+  accounts(app, db)
   app.get('/api/state', (req, res) => {
+    const school = req.school.id
     const p = req.profile
+    const { groups, instructors } = directory(db, school)
     const cohort = p.cohort || req.query.group || groups[0]
     requireValid(groups.includes(cohort))
     const students = db
-      .prepare('SELECT * FROM students WHERE cohort=?')
-      .all(cohort)
-      .filter((s) => !p.id || s.id === p.id)
+      .prepare(
+        "SELECT id,name FROM members WHERE school=? AND role='student' AND cohort=? AND active=1 ORDER BY name",
+      )
+      .all(school, cohort)
+      .filter((s) => p.role !== 'student' || s.id === p.id)
     const lessons = db
-      .prepare('SELECT * FROM lessons WHERE cohort=? ORDER BY day,start')
-      .all(cohort)
+      .prepare(
+        'SELECT * FROM lessons WHERE school=? AND cohort=? ORDER BY day,start',
+      )
+      .all(school, cohort)
     const marks = db
       .prepare(
-        'SELECT m.*,l.subject,l.day,l.teacher FROM marks m JOIN lessons l ON l.id=m.lesson WHERE l.cohort=? ORDER BY l.day DESC,l.start DESC',
+        'SELECT m.*,l.subject,l.day,l.teacher FROM marks m JOIN lessons l ON l.id=m.lesson WHERE l.school=? AND l.cohort=? ORDER BY l.day DESC,l.start DESC',
       )
-      .all(cohort)
+      .all(school, cohort)
       .filter((m) =>
-        p.id ? m.student === p.id : p.role === 'admin' || p.name === m.teacher,
+        p.role === 'student'
+          ? m.student === p.id
+          : p.role === 'admin' || p.name === m.teacher,
       )
+    const members =
+      p.role === 'admin'
+        ? db
+            .prepare(
+              "SELECT m.id,m.name,m.role,m.cohort,m.active,m.user IS NOT NULL AS linked,i.expires FROM members m LEFT JOIN invites i ON i.member=m.id WHERE m.school=? AND m.role!='admin' ORDER BY m.id DESC",
+            )
+            .all(school)
+        : []
+    const subjects = [...new Set(lessons.map((l) => l.subject))]
     res.json({
-      profiles,
+      school: req.school,
       profile: p,
       cohort,
-      groups,
+      groups: p.cohort ? [p.cohort] : groups,
       subjects,
       instructors,
       kinds,
       students,
       lessons,
       marks,
+      members,
       today: dateAt(),
     })
   })
   app.post('/api/lessons', admin, (req, res) => {
-    publish(db, req.body)
+    publish(db, req.school.id, req.body)
     res.json(true)
   })
   app.put('/api/lessons/:id', admin, (req, res) => {
-    publish(db, req.body, Number(req.params.id))
+    publish(db, req.school.id, req.body, Number(req.params.id))
     res.json(true)
   })
   app.delete('/api/lessons/:id', admin, (req, res) => {
     requireValid(
-      !db.prepare('SELECT 1 FROM marks WHERE lesson=?').get(req.params.id),
+      !db
+        .prepare(
+          'SELECT 1 FROM marks m JOIN lessons l ON m.lesson=l.id WHERE lesson=? AND l.school=?',
+        )
+        .get(req.params.id, req.school.id),
       'У пары есть записи в журнале',
       409,
     )
-    db.prepare('DELETE FROM lessons WHERE id=?').run(req.params.id)
+    requireValid(
+      db
+        .prepare('DELETE FROM lessons WHERE id=? AND school=?')
+        .run(req.params.id, req.school.id).changes,
+      'Пара не найдена',
+      404,
+    )
     res.json(true)
   })
   app.post('/api/marks', (req, res) => {
     const { lesson, entries } = req.body
-    const l = db.prepare('SELECT * FROM lessons WHERE id=?').get(lesson)
+    const l = db
+      .prepare('SELECT * FROM lessons WHERE id=? AND school=?')
+      .get(lesson, req.school.id)
     requireValid(
       l &&
         (req.profile.role === 'admin' ||
@@ -119,8 +122,10 @@ export function application(db) {
     )
     requireValid(l.day <= dateAt(), 'Нельзя оценивать будущие пары')
     const ids = db
-      .prepare('SELECT id FROM students WHERE cohort=?')
-      .all(l.cohort)
+      .prepare(
+        "SELECT id FROM members WHERE role='student' AND school=? AND cohort=? AND active=1",
+      )
+      .all(req.school.id, l.cohort)
       .map((s) => s.id)
     requireValid(
       Array.isArray(entries) &&
@@ -157,21 +162,24 @@ export function application(db) {
     res.json(true)
   })
   app.get('/api/export', admin, async (req, res) => {
+    const { instructors } = directory(db, req.school.id)
     const rows = req.query.template
       ? [
           {
             day: dateAt(21),
             start: '09:00',
             end: '10:20',
-            subject: subjects[0],
-            teacher: instructors[0],
+            subject: 'Название предмета',
+            teacher: instructors[0] || 'Имя преподавателя',
             room: '302',
             kind: kinds[0],
           },
         ]
       : db
-          .prepare('SELECT * FROM lessons WHERE cohort=? ORDER BY day,start')
-          .all(req.query.group)
+          .prepare(
+            'SELECT * FROM lessons WHERE school=? AND cohort=? ORDER BY day,start',
+          )
+          .all(req.school.id, req.query.group || '')
     res.attachment('schedule.xlsx').send(await spreadsheet(rows))
   })
   app.post(
@@ -181,7 +189,9 @@ export function application(db) {
     async (req, res) => {
       try {
         res.json(
-          req.query.photo ? await scan(req.body) : await parseSheet(req.body),
+          req.query.photo
+            ? await scan(req.body, directory(db, req.school.id).instructors)
+            : await parseSheet(req.body),
         )
       } catch (e) {
         requireValid(
@@ -193,25 +203,24 @@ export function application(db) {
       }
     },
   )
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Не найдено' }))
   app.use('/api', (e, req, res, next) => {
     if (!e.status) console.error(e)
-    res
-      .status(e.status || 500)
-      .json({
-        error:
-          e.status === 413
-            ? 'Файл слишком большой'
-            : e.status
-              ? e.message
-              : 'Ошибка сервера',
-      })
+    res.status(e.status || 500).json({
+      error:
+        e.status === 413
+          ? 'Файл слишком большой'
+          : e.status
+            ? e.message
+            : 'Ошибка сервера',
+    })
   })
   return app
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync('data', { recursive: true })
-  const app = application(openDatabase('data/campus.sqlite'))
+  const app = application(openDatabase('data/campusflow.sqlite'))
   if (process.argv.includes('--dev')) {
     const { createServer } = await import('vite')
     app.use(

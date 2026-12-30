@@ -1,9 +1,9 @@
 import ExcelJS from 'exceljs'
 import { createWorker, PSM } from 'tesseract.js'
 import { resolve } from 'node:path'
-import { instructors, kinds, requireValid } from './db.mjs'
+import { kinds, requireValid } from './db.mjs'
 
-export function readLines(text) {
+export function readLines(text, instructors) {
   return text.split(/\r?\n/).flatMap((line) => {
     const match = line.match(
       /(\d{1,2})[:.](\d\d)\s*[-–—| ]+\s*(\d{1,2})[:.](\d\d)\s*(.*)/,
@@ -11,14 +11,15 @@ export function readLines(text) {
     if (!match) return []
     const [, a, b, c, d, rest] = match
     const teacher = instructors.find((t) =>
-      rest.toLowerCase().includes(t.split(' ')[1].toLowerCase()),
+      rest.toLowerCase().includes(t.toLowerCase()),
     )
     const room = rest.match(/(?:ауд\.?\s*)?(\d{2,4}[а-я]?)\s*$/i)
     let subject = rest.replace(room?.[0] ?? '', '').trim()
     if (teacher)
-      subject = subject
-        .split(teacher)[0]
-        .replace(new RegExp(teacher.split(' ')[1] + '$', 'i'), '')
+      subject = subject.slice(
+        0,
+        subject.toLowerCase().indexOf(teacher.toLowerCase()),
+      )
     return [
       {
         start: a.padStart(2, '0') + ':' + b,
@@ -32,7 +33,7 @@ export function readLines(text) {
 }
 
 let busy = false
-export async function scan(image) {
+export async function scan(image, instructors) {
   requireValid(!busy, 'Распознавание уже идёт', 409)
   busy = true
   let worker
@@ -59,7 +60,7 @@ export async function scan(image) {
     })
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK })
     const { data } = await worker.recognize(image)
-    return { text: data.text, rows: readLines(data.text) }
+    return { text: data.text, rows: readLines(data.text, instructors) }
   } finally {
     busy = false
     await worker?.terminate()

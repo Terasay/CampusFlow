@@ -1,0 +1,210 @@
+.gate {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+}
+.welcome {
+  width: min(920px, 100%);
+  display: grid;
+  grid-template-columns: 46% 54%;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 20px 70px #23375d10;
+}
+.intro {
+  background: #bfeee5 url('/campus.svg') center bottom/100% auto no-repeat;
+  padding: 42px 38px 196px;
+  color: #192f56;
+  min-height: 550px;
+}
+.intro h1 {
+  margin: 54px 0 16px;
+  font-size: 36px;
+  line-height: 1.16;
+}
+.intro p {
+  font-size: 16px;
+  color: #355673;
+  line-height: 1.6;
+}
+.intro svg {
+  background: var(--blue);
+  color: white;
+  padding: 5px;
+  border-radius: 12px;
+}
+.access {
+  padding: 42px 11%;
+  align-self: center;
+  min-width: 0;
+}
+.access h2 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.stack input,
+.stack select {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+}
+.stack label {
+  gap: 7px;
+}
+.stack button {
+  min-height: 44px;
+}
+.stack .link {
+  padding: 0;
+  border: 0;
+  color: var(--blue);
+  font-size: 13px;
+  min-height: 26px;
+}
+.school {
+  justify-content: start;
+  text-align: left;
+}
+.school span {
+  margin-right: auto;
+}
+.school:disabled {
+  opacity: 1;
+  background: #f3f4ff;
+  color: var(--blue);
+}
+.secret,
+.tabs {
+  display: flex;
+  gap: 6px;
+}
+.secret {
+  margin-top: 10px;
+}
+.secret input {
+  font: 14px monospace;
+}
+.issued {
+  background: #e7faf4;
+  padding: 14px;
+  border-radius: 14px;
+}
+.tabs button {
+  flex: 1;
+  padding: 7px;
+  font-size: 13px;
+}
+.addmember {
+  align-items: end;
+}
+.addmember label {
+  flex: 1;
+}
+.member {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.member span {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.member button {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.member .actions,
+.heading .actions {
+  flex-wrap: wrap;
+}
+.heading .sub span {
+  max-width: 40vw;
+  overflow-wrap: anywhere;
+}
+.register b,
+.profile span {
+  overflow-wrap: anywhere;
+}
+.profile span {
+  max-width: 190px;
+}
+.setup {
+  margin-bottom: 20px;
+  background: #e1f7f2;
+  flex-wrap: wrap;
+}
+.setup p {
+  margin-top: 5px;
+}
+@media (max-width: 800px) {
+  .welcome {
+    max-width: 500px;
+    display: block;
+    border-radius: 20px;
+  }
+  .gate {
+    padding: 14px;
+  }
+  .intro {
+    min-height: 0;
+    padding: 32px 20px;
+    background-size: 138px;
+    background-position: right bottom;
+  }
+  .intro h1,
+  .intro p {
+    display: none;
+  }
+  .access {
+    padding: 28px 20px;
+  }
+  .access h2 {
+    font-size: 21px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .stack input,
+  .stack select {
+    font-size: 16px;
+  }
+  .heading .actions button {
+    padding: 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .heading .sub span {
+    max-width: 52vw;
+  }
+  .sub select {
+    max-width: 36vw;
+  }
+  .profile {
+    margin-left: auto;
+  }
+}
+@media (max-width: 390px) {
+  .intro {
+    background-size: 105px;
+  }
+  .tabs {
+    flex-wrap: wrap;
+  }
+  .stack .row {
+    flex-wrap: wrap;
+  }
+  .stack .addmember {
+    flex-wrap: nowrap;
+  }
+}

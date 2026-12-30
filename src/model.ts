@@ -1,3 +1,28 @@
+export type School = {
+  id: number
+  name: string
+  city: string
+  role: Profile['role']
+}
+export type Account = {
+  name: string
+  email: string
+  schools: School[]
+  school?: number
+}
+export type Member = {
+  id: number
+  name: string
+  role: 'teacher' | 'student'
+  cohort: string | null
+  linked: number
+  active: number
+  expires: number | null
+}
+export let schoolId = 0
+export function scope(id: number) {
+  schoolId = id
+}
 export type Row = {
   day: string
   start: string
@@ -19,7 +44,8 @@ export type Entry = { student: number; presence: string; grade: number | null }
 export type State = {
   today: string
   profile: Profile
-  profiles: Profile[]
+  school: School
+  members: Member[]
   groups: string[]
   cohort: string
   subjects: string[]
@@ -46,6 +72,10 @@ export const date = (
   d: string,
   format: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' },
 ) => new Date(d).toLocaleDateString('ru-RU', { timeZone: 'UTC', ...format })
+export const sessionEvents =
+  typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel('campusflow-session')
+    : null
 export async function request(
   url: string,
   body?: unknown,
@@ -56,11 +86,27 @@ export async function request(
     method,
     headers: {
       'x-campus': '1',
+      'x-school': String(schoolId),
       'Content-Type': file ? 'application/octet-stream' : 'application/json',
     },
     body: file ? body : JSON.stringify(body),
   })
   const result = await res.json()
+  if (res.status === 401 && schoolId && url !== 'password') location.reload()
   if (!res.ok) throw Error(result.error)
+  if (
+    [
+      'login',
+      'logout',
+      'register',
+      'recover',
+      'password',
+      'join',
+      'switch',
+      'schools',
+    ].includes(url)
+  ) {
+    sessionEvents?.postMessage('changed')
+  }
   return result
 }

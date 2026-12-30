@@ -38,6 +38,12 @@ export function Book({
       <p>
         {lesson.subject} · {date(lesson.day)} · {lesson.start}
       </p>
+      {!entries.length && (
+        <p>
+          В группе пока нет студентов. Их добавляет администратор в разделе
+          «Управление».
+        </p>
+      )}
       <div className="register">
         <small>Студент</small>
         <small>Посещение</small>

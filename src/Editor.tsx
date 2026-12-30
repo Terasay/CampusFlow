@@ -95,7 +95,7 @@ export default function Editor({
           <p>
             Для фото снимите один день крупно. Пример строки
             <br />
-            09:00 – 10:20 Алгоритмы Алия Омарова 302
+            09:00 – 10:20 Алгоритмы {data.instructors[0]} 302
           </p>
           <a href="/api/export?template=1">
             <Download /> Скачать шаблон Excel

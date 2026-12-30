@@ -31,6 +31,8 @@ import { request, date, shift, roles, type State, type Lesson } from './model'
 import Editor from './Editor'
 import { Book, Journal } from './Journal'
 
+import { Access, ProfilePanel, Manage } from './Access'
+import { type Account } from './model'
 const pages = ['Расписание', 'Журнал', 'Статистика']
 const nav = [CalendarDays, BookOpen, ChartNoAxesCombined]
 const icons = [CodeXml, Database, Network, Languages, Sigma, Workflow]
@@ -38,6 +40,7 @@ const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const initials = (name: string) =>
   name
     .split(' ')
+    .slice(0, 2)
     .map((s) => s[0])
     .join('')
 function Stats({ data, short = false }: { data: State; short?: boolean }) {
@@ -94,7 +97,7 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
   )
 }
 
-function App() {
+function App({ account }: { account: Account }) {
   const [data, set] = useState<State>()
   const [day, select] = useState('')
   const [page, go] = useState(0)
@@ -106,6 +109,14 @@ function App() {
   async function refresh(group = data?.cohort || '') {
     try {
       const result = await request('state?group=' + encodeURIComponent(group))
+      if (
+        result.school.id !== account.school ||
+        result.profile.role !==
+          account.schools.find((s) => s.id === account.school)?.role
+      ) {
+        location.reload()
+        return
+      }
       set(result)
       select((d) => d || result.today)
       warn('')
@@ -127,7 +138,13 @@ function App() {
       return () => clearTimeout(id)
     }
   }, [notice])
-  if (!data) return <main>{alert || 'Загрузка…'}</main>
+  if (!data)
+    return (
+      <main>
+        {alert || 'Загрузка…'}
+        {alert && <button onClick={() => location.reload()}>Обновить</button>}
+      </main>
+    )
   const { profile, cohort, today, lessons } = data
   const admin = profile.role === 'admin'
   const week = Array.from({ length: 7 }, (_, i) =>
@@ -181,11 +198,11 @@ function App() {
               )
             })}
           </nav>
-          <button className="profile" onClick={() => show('Демо-профили')}>
+          <button className="profile" onClick={() => show('Профиль')}>
             <i>{initials(profile.name)}</i>
             <span>
               {profile.name}
-              <small>{roles[profile.role]} · Демо</small>
+              <small>{roles[profile.role]}</small>
             </span>
             <ChevronsUpDown />
           </button>
@@ -210,23 +227,48 @@ function App() {
                   ))}
                 </select>
               )}
-              <span>Информационные системы</span>
+              <span>{data.school.name}</span>
             </div>
           </div>
-          {admin && page === 0 && (
+          {admin && (
             <div className="actions">
-              <button onClick={() => show('Импорт расписания')}>
-                <ScanLine />
-                Импорт
+              <button onClick={() => show('Управление')}>
+                <Users />
+                Управление
               </button>
-              <button className="primary" onClick={() => show('Новая пара')}>
-                <Plus />
-                Добавить пару
-              </button>
+              {page === 0 && data.instructors.length > 0 && (
+                <>
+                  <button onClick={() => show('Импорт расписания')}>
+                    <ScanLine />
+                    Импорт
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => show('Новая пара')}
+                  >
+                    <Plus />
+                    Добавить пару
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
         {alert && !modal && <p role="alert">{alert}</p>}
+        {admin && data.instructors.length === 0 && (
+          <section className="row panel setup">
+            <div>
+              <h2>Добавьте первого преподавателя</h2>
+              <p>
+                После этого можно составить расписание вручную или загрузить его
+                из файла.
+              </p>
+            </div>
+            <button onClick={() => show('Управление')}>
+              Добавить преподавателя
+            </button>
+          </section>
+        )}
         {page === 0 ? (
           <div className="layout">
             <div>
@@ -302,7 +344,8 @@ function App() {
                 </div>
               )}
               {daily.map((l) => {
-                const index = Math.max(0, data.subjects.indexOf(l.subject))
+                const index =
+                  Math.max(0, data.subjects.indexOf(l.subject)) % icons.length
                 const Icon = icons[index]
                 return (
                   <button className="lesson" key={l.id} onClick={() => open(l)}>
@@ -374,7 +417,11 @@ function App() {
             </aside>
           </div>
         ) : page === 1 ? (
-          <Journal data={data} open={(l) => open(l, 'Журнал пары')} />
+          <Journal
+            key={cohort}
+            data={data}
+            open={(l) => open(l, 'Журнал пары')}
+          />
         ) : (
           <Stats data={data} />
         )}
@@ -387,29 +434,8 @@ function App() {
             <X />
           </button>
         </div>
-        {modal === 'Демо-профили' && (
-          <>
-            <p>Выберите роль для проверки на вымышленных данных.</p>
-            {data.profiles.map((p, index) => (
-              <button
-                className="person"
-                key={p.name}
-                onClick={async () => {
-                  await request('demo', { index })
-                  go(0)
-                  show('')
-                  await refresh(p.cohort || cohort)
-                }}
-              >
-                <i>{initials(p.name)}</i>
-                {p.name}
-                <small>
-                  {roles[p.role]} {p.cohort}
-                </small>
-              </button>
-            ))}
-          </>
-        )}
+        {modal === 'Профиль' && <ProfilePanel account={account} />}
+        {modal === 'Управление' && <Manage data={data} refresh={refresh} />}
         {(modal === 'Новая пара' ||
           modal === 'Импорт расписания' ||
           modal === 'Перенести пару') && (
@@ -484,4 +510,6 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <Access>{(account) => <App account={account} />}</Access>,
+)
