@@ -7,3 +7,5 @@ data/
 *.sqlite*
 .wrangler/
 .dev.vars*
+/Cosmo-Hacks-2026/
+/CampusFlow-Cosmo-Hacks.zip
