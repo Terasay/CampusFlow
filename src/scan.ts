@@ -7,6 +7,7 @@ export async function scan(
   image: File,
   instructors: string[],
   language: string,
+  onProgress?: (value: number) => void,
 ) {
   const languages =
     language === 'kk'
@@ -21,7 +22,10 @@ export async function scan(
       workerPath,
       corePath,
       workerBlobURL: false,
-      cacheMethod: 'none',
+      cacheMethod: 'write',
+      logger: ({ status, progress }) => {
+        if (status === 'recognizing text') onProgress?.(progress)
+      },
       errorHandler: () => {},
     })
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK })

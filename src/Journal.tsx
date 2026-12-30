@@ -1,4 +1,5 @@
 import { useLocale } from './Locale'
+import { summarize } from './results'
 import { useState } from 'react'
 import { presence, request, type State, type Lesson, type Entry } from './model'
 
@@ -111,7 +112,7 @@ export function Journal({
   open: (l: Lesson) => void
   openTask: (id: number) => void
 }) {
-  const { tr, date, stamp } = useLocale()
+  const { tr, date, stamp, numberLocale } = useLocale()
 
   const [subject, choose] = useState('')
   const student = data.profile.role === 'student'
@@ -126,9 +127,49 @@ export function Journal({
   const graded = data.tasks.filter((t) =>
     t.results.some((r) => r.grade !== null),
   )
+  const { attendance, score, grades } = summarize(data, subject)
   const homework = graded.filter((t) => !subject || subject === t.subject)
   return (
     <>
+      <section className={student ? 'panel overview' : 'row journalFilters'}>
+        <div className="row">
+          <h2>{student ? tr('Мои результаты') : tr('Дисциплина')}</h2>
+          <select
+            aria-label={tr('Дисциплина')}
+            value={subject}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">{tr('Все предметы')}</option>
+            {[...new Set([...all, ...graded].map((l) => l.subject))].map(
+              (s) => (
+                <option key={s}>{s}</option>
+              ),
+            )}
+          </select>
+        </div>
+        {student && (
+          <div className="metrics">
+            <div>
+              <small>{tr('Средний балл')}</small>
+              <b>
+                {score === null
+                  ? '—'
+                  : score.toLocaleString(numberLocale, {
+                      maximumFractionDigits: 1,
+                    })}
+              </b>
+            </div>
+            <div>
+              <small>{tr('Оценок')}</small>
+              <b>{grades.length}</b>
+            </div>
+            <div>
+              <small>{tr('Посещаемость')}</small>
+              <b>{attendance}</b>
+            </div>
+          </div>
+        )}
+      </section>
       {!!homework.length && (
         <section className="panel bookGrades">
           <h2>{tr('Оценки за задания')}</h2>
@@ -152,22 +193,10 @@ export function Journal({
         </section>
       )}
       <div className="panel">
-        <div className="row">
-          <h2>{student ? tr('Мои оценки') : tr('Занятия группы')}</h2>
-          <select
-            aria-label={tr('Дисциплина')}
-            value={subject}
-            onChange={(e) => choose(e.target.value)}
-          >
-            <option value="">{tr('Все предметы')}</option>
-            {[...new Set([...all, ...graded].map((l) => l.subject))].map(
-              (s) => (
-                <option key={s}>{s}</option>
-              ),
-            )}
-          </select>
-        </div>
-        {!lessons.length && <p>{tr('Нет занятий')}</p>}
+        <h2>{student ? tr('Оценки за пары') : tr('Занятия группы')}</h2>
+        {!lessons.length && (
+          <p className="noLessons">{tr('Здесь появятся прошедшие занятия.')}</p>
+        )}
         {lessons.map((l) => {
           const marks = data.marks.filter((m) => m.lesson === l.id)
           const m = marks[0]

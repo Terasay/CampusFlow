@@ -11,7 +11,7 @@
   position: absolute;
   right: -7px;
   top: -6px;
-  background: #e0445e;
+  background: #c04120;
   color: white;
   border: 2px solid white;
   font-weight: 800;
@@ -82,8 +82,8 @@
 .segments button[aria-pressed='true'],
 .stack .segments button[aria-pressed='true'] {
   background: var(--paper);
-  color: var(--blue);
-  box-shadow: 0 1px 4px #17264e12;
+  color: var(--accent);
+  box-shadow: 0 1px 4px #0f361b10;
 }
 .taskcard {
   display: block;
@@ -92,7 +92,7 @@
   margin-bottom: 14px;
 }
 .taskcard:hover {
-  box-shadow: 0 4px 12px #4454de0d;
+  box-shadow: 0 4px 12px #0f361b0b;
 }
 .taskcard > b {
   display: block;
@@ -116,7 +116,7 @@
 }
 .discipline {
   font-weight: 750;
-  color: var(--blue);
+  color: var(--accent);
 }
 .taskmeta {
   font-size: 13px;
@@ -149,7 +149,7 @@
   color: var(--green);
 }
 .blue {
-  color: var(--blue);
+  color: var(--accent);
   background: var(--tint);
 }
 .orange {
@@ -231,7 +231,7 @@
   border: 0;
   border-radius: 6px;
   background: var(--tint);
-  color: var(--blue);
+  color: var(--accent);
   cursor: pointer;
 }
 .response {
@@ -271,7 +271,7 @@
   margin-bottom: 5px;
 }
 .roster .picked {
-  border-color: #98a5fe;
+  border-color: var(--outline);
   background: var(--tint);
 }
 .homework summary {
@@ -320,34 +320,7 @@
   color: var(--muted);
   background: var(--subtle);
 }
-@media (max-width: 1150px) {
-  header nav {
-    gap: 12px;
-  }
-  header .profile span {
-    display: none;
-  }
-}
-@media (max-width: 920px) {
-  header nav button svg {
-    display: none;
-  }
-  .accountButtons {
-    gap: 10px;
-  }
-}
 @media (max-width: 800px) {
-  header .wrap {
-    gap: 8px;
-  }
-  header nav {
-    gap: 3px;
-    justify-content: space-between;
-  }
-  header nav button {
-    padding-inline: 1px;
-    font-size: clamp(11px, 3.4vw, 14px);
-  }
   .taskcard > b {
     font-size: 17px;
   }
@@ -396,10 +369,65 @@
   .taskmeta span {
     width: 100%;
   }
-  .accountButtons .profile svg {
-    display: none;
+}
+
+.overview,
+.journalFilters {
+  margin-bottom: 18px;
+}
+.journalFilters > .row {
+  width: 100%;
+}
+.overview {
+  background: var(--sky);
+  color: var(--sky-text);
+  border-color: transparent;
+}
+.overview select,
+.journalFilters select {
+  color: var(--text);
+  max-width: 48%;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-top: 22px;
+}
+.metrics small {
+  color: var(--sky-sub);
+  font-size: 14px;
+  font-weight: 650;
+}
+.metrics b {
+  display: block;
+  font-size: 32px;
+  letter-spacing: -0.05em;
+  margin-top: 3px;
+}
+.bookGrades strong {
+  background: var(--mint);
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+.noLessons {
+  margin-top: 12px;
+}
+@media (max-width: 600px) {
+  .metrics {
+    grid-template-columns: auto auto auto;
+    gap: 6px;
   }
-  .accountButtons {
-    gap: 13px;
+  .metrics small {
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .metrics b {
+    font-size: 26px;
+  }
+  .overview .row {
+    gap: 5px;
+  }
+  .overview select {
+    font-size: 12px;
   }
 }

@@ -1,106 +1,108 @@
 :root {
-  --text: #192340;
-  --canvas: #f5f7fc;
-  --paper: white;
-  --action: #4655df;
-  --secondary: #465574;
-  --inset: #e9edf6;
-  --subtle: #f4f6fa;
-  --tint: #edf0ff;
-  --mint: #e1f7f2;
-  --green: #136756;
-  --danger: #a52041;
-  --danger-bg: #ffedf0;
-  --sky: #bfeee5;
-  --sky-text: #192f56;
-  --sky-sub: #315774;
   color-scheme: light;
+  --text: #153e35;
+  --canvas: #f7f5ed;
+  --paper: #fffefa;
+  --line: #dddeda;
+  --muted: #5a6e65;
+  --secondary: #3d5e55;
+  --action: #104a3e;
+  --action-text: #fffcf0;
+  --action-hover: #0b362f;
+  --accent: #106756;
+  --inset: #ebece1;
+  --subtle: #f5f5ee;
+  --tint: #def0e4;
+  --mint: #e9f3d7;
+  --green: #335e2c;
+  --danger: #a13525;
+  --danger-bg: #ffe9df;
+  --sky: #d8eddb;
+  --sky-text: #0e4037;
+  --sky-sub: #325c4b;
+  --sun: #ff814a;
+  --sun-text: #332013;
+  --ochre: #ffdda0;
+  --outline: #83ac99;
+  --shadow: 0 2px 3px #224c3005, 0 7px 20px #224c3004;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --text: #f1f4ff;
-  --canvas: #101522;
-  --paper: #1a2234;
-  --action: #505edc;
-  --secondary: #c2cce1;
-  --inset: #293349;
-  --subtle: #222d41;
-  --tint: #2a3458;
-  --mint: #183b3f;
-  --green: #83e3c8;
-  --danger: #ffadc1;
-  --danger-bg: #452639;
-  --sky: #1c3850;
-  --sky-text: #edf9ff;
-  --sky-sub: #c5e5ef;
-  --line: #343f55;
-  --muted: #adb9d0;
-  --blue: #a6b4ff;
+  --text: #f2f3e4;
+  --canvas: #101e1b;
+  --paper: #1a2c28;
+  --line: #334941;
+  --muted: #afc5bb;
+  --secondary: #ccdcd2;
+  --action: #cbe99c;
+  --action-text: #173931;
+  --action-hover: #deffb8;
+  --accent: #a4e1cb;
+  --inset: #2c433b;
+  --subtle: #233832;
+  --tint: #27493f;
+  --mint: #294630;
+  --green: #c5ec9f;
+  --danger: #ffb197;
+  --danger-bg: #4e3027;
+  --sky: #1b413b;
+  --sky-text: #fff6db;
+  --sky-sub: #c8e2d6;
+  --sun: #ff985d;
+  --ochre: #624122;
+  --outline: #527d70;
+  --shadow: 0 3px 8px #050c0a18;
 }
-[data-theme='dark'] .primary:hover {
-  background: #5866e3;
-}
-[data-theme='dark'] .orange {
-  background: #453326;
-  color: #ffc88d;
-}
+[data-theme='dark'] .orange,
 [data-theme='dark'] .c1 {
-  background: #173f40;
-  color: #70d4c3;
+  background: #563d24;
+  color: #ffd18f;
+}
+[data-theme='dark'] .c0 {
+  background: #2a4c40;
+  color: #bfe7a1;
 }
 [data-theme='dark'] .c2 {
-  background: #453326;
-  color: #ffc88d;
+  background: #55362c;
+  color: #ffaf90;
 }
 [data-theme='dark'] .c3 {
-  background: #393154;
-  color: #d2b3fa;
+  background: #2c484a;
+  color: #7fe0d9;
 }
 [data-theme='dark'] .c4 {
-  background: #492d43;
-  color: #ffaad2;
+  background: #4f3734;
+  color: #f5b3a2;
 }
 [data-theme='dark'] .c5 {
-  background: #203b55;
-  color: #93d8ff;
+  background: #404c2c;
+  color: #d6e790;
 }
 [data-theme='dark'] .bell span {
   border-color: var(--paper);
 }
 [data-theme='dark'] dialog::backdrop {
-  background: #050a17a1;
+  background: #050d0ab2;
 }
 [data-theme='dark'] [role='status'] {
-  background: #e0e7ff;
-  color: #192340;
+  background: #ecf4d5;
+  color: #132e27;
 }
-[data-theme='dark'] .hero:hover {
-  color: var(--sky-text);
-  box-shadow: 0 0 0 2px var(--blue);
-}
-[data-theme='dark'] input::placeholder,
-[data-theme='dark'] textarea::placeholder {
-  color: #97a7bf;
-}
-[data-theme='dark'] .drop {
-  border-color: #606eb0;
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  font-weight: 450;
+  opacity: 0.9;
 }
 select option {
   background: var(--paper);
   color: var(--text);
 }
 :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.welcomeContainer {
-  width: min(920px, 100%);
-  min-width: 0;
-}
-.welcomeContainer .preferences {
-  justify-content: flex-end;
-  margin-bottom: 14px;
-}
+
 .preferences {
   display: flex;
   gap: 7px;
@@ -123,11 +125,11 @@ select option {
 }
 .preferences label:hover,
 .preferences button:hover {
-  color: var(--blue);
-  border-color: var(--blue);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .preferences label:focus-within {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
 }
 .preferences select {
   position: absolute;
@@ -153,7 +155,7 @@ header .accountButtons {
   gap: 12px;
 }
 header nav {
-  gap: 16px;
+  gap: 5px;
 }
 header nav button {
   gap: 7px;
@@ -199,7 +201,7 @@ footer.row,
 }
 .filechoice b {
   background: var(--tint);
-  color: var(--blue);
+  color: var(--accent);
   padding: 6px 10px;
   border-radius: 7px;
   flex-shrink: 0;
@@ -212,7 +214,7 @@ footer.row,
   cursor: pointer;
 }
 .filechoice:focus-within {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
 }
 @media (max-width: 1230px) {
   header .profile span {
@@ -224,7 +226,7 @@ footer.row,
     display: none;
   }
   header nav {
-    gap: 10px;
+    gap: 3px;
   }
   header .brand {
     font-size: 20px;
@@ -251,8 +253,9 @@ footer.row,
   }
 }
 @media (max-width: 800px) {
-  .welcomeContainer {
-    max-width: 500px;
+  header nav button {
+    padding-inline: 3px;
+    font-size: clamp(11px, 3.2vw, 14px);
   }
   .heading h1 {
     font-size: 27px;
@@ -273,7 +276,7 @@ footer.row,
     font-size: 18px;
     gap: 6px;
   }
-  header .brand svg {
+  header .brand img {
     width: 31px;
     height: 31px;
   }
@@ -332,7 +335,7 @@ footer.row,
   header .brand {
     font-size: 16px;
   }
-  header .brand svg {
+  header .brand img {
     width: 26px;
     height: 26px;
   }

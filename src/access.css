@@ -1,49 +1,180 @@
 .gate {
-  display: grid;
   min-height: 100dvh;
+  display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 24px 4vw 6vh;
+}
+.welcomeContainer {
+  width: min(1192px, 100%);
+  min-width: 0;
+}
+.masthead {
+  margin: 0 0 26px;
+  padding: 0 4px;
+}
+.masthead .brand {
+  font-size: 25px;
+  letter-spacing: -1.3px;
+}
+.masthead .brand img {
+  width: 42px;
+  height: 42px;
 }
 .welcome {
-  width: min(920px, 100%);
   display: grid;
-  grid-template-columns: 46% 54%;
+  grid-template-columns: minmax(0, 1.2fr) minmax(410px, 1fr);
+  border-radius: 32px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 28px;
   overflow: hidden;
-  box-shadow: 0 20px 70px #23375d10;
+  box-shadow:
+    0 1px 3px #0b332511,
+    0 18px 56px #0b332509;
 }
 .intro {
   background: var(--sky) url('/campus.svg') center bottom/100% auto no-repeat;
-  padding: 42px 38px 196px;
   color: var(--sky-text);
-  min-height: 550px;
+  padding: clamp(40px, 4vw, 68px) clamp(28px, 4vw, 68px) 39%;
+  container-type: inline-size;
 }
 .intro h1 {
-  margin: 54px 0 16px;
-  font-size: 36px;
-  line-height: 1.16;
+  margin: 0;
+  font-size: clamp(32px, 12.1cqw, 67px);
+  font-weight: 820;
+  letter-spacing: -0.053em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.intro h1 span {
+  position: relative;
+  display: inline-block;
+}
+.intro h1 span:after {
+  content: '';
+  position: absolute;
+  background: var(--sun);
+  height: 0.12em;
+  bottom: -0.14em;
+  left: 0.04em;
+  right: -0.08em;
+  clip-path: polygon(
+    0 36%,
+    25% 8%,
+    52% 0,
+    81% 11%,
+    99% 51%,
+    100% 85%,
+    88% 78%,
+    93% 100%,
+    55% 61%,
+    27% 72%,
+    1% 94%
+  );
+  transform: rotate(-1.1deg);
 }
 .intro p {
-  font-size: 16px;
+  font-size: clamp(15px, 3.4cqw, 18px);
+  max-width: 27em;
   color: var(--sky-sub);
-  line-height: 1.6;
+  font-weight: 540;
+  line-height: 1.55;
+  margin: 28px 0 22px;
 }
-.intro svg {
-  background: var(--action);
-  color: white;
-  padding: 5px;
-  border-radius: 12px;
+.scanEntry {
+  background: var(--sky-text);
+  color: var(--sky);
+  padding: 14px 19px;
+  border: none;
+  border-radius: 99px;
+  font-weight: 750;
+}
+.scanEntry:hover {
+  background: var(--sun);
+  color: var(--sun-text);
+}
+.scanEntry svg {
+  width: 21px;
+  height: 21px;
 }
 .access {
-  padding: 42px 11%;
+  padding: 48px 14%;
   align-self: center;
   min-width: 0;
 }
 .access h2 {
-  font-size: 24px;
-  margin-bottom: 6px;
+  font-size: clamp(24px, 2.1vw, 31px);
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+.access .stack {
+  gap: 19px;
+}
+.access .stack input,
+.access .stack > button {
+  min-height: 50px;
+  border-radius: 13px;
+}
+.access .stack > button {
+  font-weight: 750;
+  font-size: 15px;
+}
+.access .password {
+  display: grid;
+  gap: 7px;
+}
+.access .password .link {
+  font-size: 12px;
+  min-height: 0;
+  line-height: 1.3;
+}
+.entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.entry svg {
+  color: var(--muted);
+  width: 18px;
+  height: 18px;
+}
+.entry > svg {
+  position: absolute;
+  left: 16px;
+  pointer-events: none;
+}
+.entry > button {
+  position: absolute;
+  right: 4px;
+  padding: 11px;
+  background: none;
+  border: 0;
+}
+.entry > button:hover svg {
+  color: var(--accent);
+}
+.access .stack .entry input {
+  padding-inline: 45px 12px;
+  background: var(--subtle);
+  font-size: 15px;
+}
+.access .stack .password input {
+  padding-right: 45px;
+}
+.access .stack .entry input:focus {
+  background: var(--paper);
+}
+.access .divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+}
+.divider:before,
+.divider:after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
 }
 .stack {
   display: flex;
@@ -66,7 +197,7 @@
 .stack .link {
   padding: 0;
   border: 0;
-  color: var(--blue);
+  color: var(--accent);
   font-size: 13px;
   min-height: 26px;
 }
@@ -80,7 +211,7 @@
 .school:disabled {
   opacity: 1;
   background: var(--tint);
-  color: var(--blue);
+  color: var(--accent);
 }
 .secret,
 .tabs {
@@ -146,30 +277,84 @@
 .setup p {
   margin-top: 5px;
 }
-@media (max-width: 800px) {
-  .welcome {
-    max-width: 500px;
-    display: block;
-    border-radius: 20px;
-  }
-  .gate {
-    padding: 14px;
+@media (min-width: 801px) and (max-width: 1050px) {
+  .access {
+    padding: 38px 9%;
   }
   .intro {
-    min-height: 0;
-    padding: 32px 20px;
-    background-size: 138px;
-    background-position: right bottom;
+    padding-inline: 32px;
   }
-  .intro h1,
+  .intro h1 {
+    font-size: 12cqw;
+  }
+}
+@media (max-width: 800px) {
+  .welcomeContainer {
+    max-width: 540px;
+  }
+  .gate {
+    padding: 16px 14px 26px;
+    align-items: start;
+  }
+  .masthead {
+    margin-bottom: 15px;
+  }
+  .masthead .brand {
+    font-size: 20px;
+    gap: 7px;
+  }
+  .masthead .brand img {
+    width: 35px;
+    height: 35px;
+  }
+  .masthead .preferences button,
+  .masthead .preferences label {
+    height: 35px;
+  }
+  .masthead .preferences button {
+    width: 35px;
+  }
+  .welcome {
+    display: block;
+    border-radius: 24px;
+  }
+  .intro {
+    padding: 24px 22px 40%;
+    position: relative;
+  }
+  .intro h1 {
+    font-size: clamp(29px, 10.2cqw, 42px);
+  }
   .intro p {
     display: none;
   }
+  .scanEntry {
+    position: relative;
+    margin-top: 20px;
+    padding: 10px 13px;
+    font-size: 12px;
+    gap: 7px;
+  }
+  .scanEntry svg {
+    width: 17px;
+    height: 17px;
+  }
   .access {
-    padding: 28px 20px;
+    padding: 26px clamp(20px, 6vw, 38px);
   }
   .access h2 {
-    font-size: 21px;
+    font-size: 22px;
+    margin-bottom: 3px;
+  }
+  .access .stack {
+    gap: 14px;
+  }
+  .access .stack input,
+  .access .stack > button {
+    min-height: 46px;
+  }
+  .access .stack .entry input {
+    font-size: 16px;
   }
   .tabs button {
     font-size: 12px;
@@ -195,8 +380,8 @@
   }
 }
 @media (max-width: 390px) {
-  .intro {
-    background-size: 105px;
+  .masthead .preferences label svg {
+    display: none;
   }
   .tabs {
     flex-wrap: wrap;
@@ -206,5 +391,91 @@
   }
   .stack .addmember {
     flex-wrap: nowrap;
+  }
+}
+
+.scanActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.scanActions label,
+.scanActions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-radius: 12px;
+  gap: 8px;
+  min-height: 46px;
+  font-size: 14px;
+  flex: 1 1 210px;
+  padding: 10px;
+}
+.scanActions input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.scanActions label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.scanActions label:has(:disabled) {
+  opacity: 0.52;
+}
+.scanner .preview {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: white;
+  max-height: 190px;
+}
+.scanner .fields {
+  margin: 0;
+}
+.scanner progress {
+  accent-color: var(--accent);
+  width: 35%;
+}
+.scanner footer small {
+  margin-top: 13px;
+  line-height: 1.5;
+}
+.scanner footer {
+  padding-block: 12px 9px;
+}
+.scanner input {
+  min-width: 0;
+  width: 100%;
+}
+.scanner .fields input {
+  padding: 9px 6px;
+}
+.scanner details {
+  overflow-wrap: anywhere;
+}
+.scanner footer button {
+  font-size: 13px;
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .scanner footer button {
+    padding: 10px 7px;
+    font-size: 12px;
+  }
+  .scanner footer .row {
+    gap: 5px;
+  }
+  .scanner footer button.primary {
+    flex: auto;
+  }
+  .scanner footer small {
+    font-size: 11px;
+  }
+  .scanner .triple,
+  .scanner .double {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

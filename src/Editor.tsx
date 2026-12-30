@@ -32,9 +32,11 @@ export default function Editor({
   const [image, setImage] = useState('')
   const [raw, setRaw] = useState('')
   const [busy, setBusy] = useState('')
+  const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
   async function load(file: File) {
     setBusy('Обработка файла…')
+    setProgress(0)
     setError('')
     setImage('')
     setRaw('')
@@ -48,7 +50,9 @@ export default function Editor({
         reader.readAsDataURL(file)
       }
       const result = photo
-        ? await (await import('./scan')).scan(file, data.instructors, language)
+        ? await (
+            await import('./scan')
+          ).scan(file, data.instructors, language, setProgress)
         : await request('import', file)
       if (result.rows.length > 100) throw Error('Загрузите до 100 пар за раз')
       setRaw(result.text || '')
@@ -83,11 +87,12 @@ export default function Editor({
         <>
           <label className="drop">
             <ScanLine />
-            {tr('Выбрать фото или Excel')}
+            {tr(busy || 'Выбрать фото или Excel')}
+            {busy && progress > 0 && <progress value={progress} max={1} />}
             <small>{tr('JPG, PNG, XLSX · до 8 МБ')}</small>
             <input
-              hidden
               type="file"
+              aria-label={tr('Выбрать фото или Excel')}
               disabled={!!busy}
               accept=".xlsx,.jpg,.jpeg,.png"
               onChange={(e) => {
@@ -105,7 +110,9 @@ export default function Editor({
           <a href={'/api/export?template=1&lang=' + language}>
             <Download /> {tr('Скачать шаблон Excel')}
           </a>
-          {image && <img className="preview" src={image} />}
+          {image && (
+            <img className="preview" src={image} alt={tr('Фото расписания')} />
+          )}
           {raw && (
             <details>
               <summary>{tr('Распознанный текст')}</summary>
@@ -137,12 +144,14 @@ export default function Editor({
             value: r[k],
             onChange: (
               e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-            ) =>
+            ) => {
+              setError('')
               setRows(
                 rows.map((item, j) =>
                   i === j ? { ...item, [k]: e.target.value } : item,
                 ),
-              ),
+              )
+            },
           }
           return (
             <label>
@@ -175,7 +184,10 @@ export default function Editor({
               {!existing && (
                 <button
                   aria-label={tr('Убрать строку')}
-                  onClick={() => setRows(rows.filter((_, j) => j !== i))}
+                  onClick={() => {
+                    setError('')
+                    setRows(rows.filter((_, j) => j !== i))
+                  }}
                 >
                   <Trash2 />
                 </button>

@@ -1,7 +1,11 @@
 import { useLocale, Preferences } from './Locale'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
-  GraduationCap,
+  ScanLine,
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
   Building2,
   Ticket,
   LogOut,
@@ -12,6 +16,7 @@ import {
 } from 'lucide-react'
 import { type Account, type State, scope, roles, request } from './model'
 import { sessionEvents } from './model'
+import Scanner from './Scanner'
 import './access.css'
 
 function Secret({ code }: { code: string }) {
@@ -72,6 +77,7 @@ function AccessForm({
 
   const [error, setError] = useState('')
   const [secret, setSecret] = useState('')
+  const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
   const student = mode === 'join'
   const school = mode === 'schools'
@@ -160,13 +166,17 @@ function AccessForm({
       {auth && mode !== 'password' && (
         <label>
           {tr('Электронная почта')}
-          <input
-            name="email"
-            type="email"
-            autoComplete="username"
-            maxLength={254}
-            required
-          />
+          <span className="entry">
+            <Mail />
+            <input
+              name="email"
+              type="email"
+              autoComplete="username"
+              placeholder="name@example.com"
+              maxLength={254}
+              required
+            />
+          </span>
         </label>
       )}
       {(student || mode === 'recover') && (
@@ -187,18 +197,44 @@ function AccessForm({
         </label>
       )}
       {auth && (
-        <label>
-          {login || mode === 'register' ? tr('Пароль') : tr('Новый пароль')}
-          <input
-            name="password"
-            autoComplete={login ? 'current-password' : 'new-password'}
-            type="password"
-            minLength={10}
-            maxLength={128}
-            placeholder={login ? '' : tr('Минимум 10 символов')}
-            required
-          />
-        </label>
+        <div className="password">
+          <div className="row">
+            <label htmlFor="password">
+              {login || mode === 'register' ? tr('Пароль') : tr('Новый пароль')}
+            </label>
+            {login && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => change('recover')}
+              >
+                {tr('Забыли пароль?')}
+              </button>
+            )}
+          </div>
+          <div className="entry">
+            <LockKeyhole />
+            <input
+              id="password"
+              name="password"
+              autoComplete={login ? 'current-password' : 'new-password'}
+              type={visible ? 'text' : 'password'}
+              minLength={10}
+              maxLength={128}
+              placeholder={
+                login ? tr('Введите пароль') : tr('Минимум 10 символов')
+              }
+              required
+            />
+            <button
+              type="button"
+              aria-label={visible ? tr('Скрыть пароль') : tr('Показать пароль')}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
+        </div>
       )}
       {auth && !login && (
         <label>
@@ -216,15 +252,7 @@ function AccessForm({
         {busy ? tr('Подождите…') : tr(labels[mode])}
         <ArrowRight />
       </button>
-      {login && (
-        <button
-          type="button"
-          className="link"
-          onClick={() => change('recover')}
-        >
-          {tr('Забыли пароль?')}
-        </button>
-      )}
+      {login && <p className="divider">{tr('Впервые здесь?')}</p>}
       {auth && mode !== 'password' && (
         <button
           type="button"
@@ -319,6 +347,7 @@ export function Access({
 
   const [account, set] = useState<Account | null>()
   const [mode, change] = useState<Mode>('login')
+  const [scanner, setScanner] = useState(false)
   const [failed, fail] = useState(false)
   useEffect(() => {
     request('account')
@@ -352,23 +381,41 @@ export function Access({
   return (
     <main className="gate">
       <div className="welcomeContainer">
-        <Preferences />
+        <div className="row masthead">
+          <div className="brand">
+            <img src="/icon.svg" width="40" height="40" alt="" />
+            CampusFlow
+          </div>
+          <Preferences />
+        </div>
         <section className="welcome">
           <div className="intro">
-            <div className="brand">
-              <GraduationCap />
-              CampusFlow
-            </div>
             <h1>
-              {account
-                ? tr('Ваш учебный кабинет')
-                : tr('Весь учебный день в одном месте')}
+              {account ? (
+                tr('Ваш учебный кабинет')
+              ) : (
+                <>
+                  {tr('С листа прямо')}
+                  <br />
+                  <span>{tr('в календарь')}</span>
+                </>
+              )}
             </h1>
             <p>
-              {tr(
-                'Расписание занятий, посещаемость и оценки для студентов и преподавателей.',
-              )}
+              {account
+                ? tr(
+                    'Расписание занятий, посещаемость и оценки для студентов и преподавателей.',
+                  )
+                : tr(
+                    'Распознайте расписание по фото. В личном кабинете вас ждут задания, оценки и отзывы преподавателей.',
+                  )}
             </p>
+            {!account && (
+              <button className="scanEntry" onClick={() => setScanner(true)}>
+                <ScanLine />
+                {tr('Сканировать без входа')}
+              </button>
+            )}
           </div>
           <div className="access">
             {account ? (
@@ -378,6 +425,7 @@ export function Access({
             )}
           </div>
         </section>
+        {scanner && <Scanner close={() => setScanner(false)} />}
       </div>
     </main>
   )

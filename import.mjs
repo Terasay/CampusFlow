@@ -31,7 +31,8 @@ export async function spreadsheet(rows, language = 'ru') {
     header: sheetText(key, language),
     width: [16, 15, 15, 32, 28, 16, 26][i],
   }))
-  sheet.getRow(1).font = { bold: true, color: { argb: 'FF4657CE' } }
+  sheet.getRow(1).font = { bold: true, color: { argb: 'FF104A3E' } }
+  sheet.views = [{ state: 'frozen', ySplit: 1 }]
   for (const r of rows)
     sheet.addRow([
       r.day,

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import ExcelJS from 'exceljs'
 import { openDatabase } from './sqlite.mjs'
 import { publish, dateAt, kinds } from './db.mjs'
+import { summarize } from './src/results.ts'
+import { calendar, scheduleIssue } from './src/calendar.ts'
 import { readLines } from './src/readLines.ts'
 import { parseSheet, spreadsheet } from './import.mjs'
 const groups = ['ИС-1', 'ИС-2'],
@@ -117,4 +119,80 @@ test('Перевод Excel сохраняет названия предмето�
     assert.equal(sheet.getCell('G2').text, lecture)
     assert.deepEqual((await parseSheet(buffer)).rows, lessons)
   }
+})
+
+test('Сканер читает столбцы, отделяет номер кабинета и выбирает полное имя', () => {
+  const [item] = readLines(
+    '9:00 − 10.20 | Қазақ тілі | Dana Kim | каб. 302Б |',
+    ['Kim', 'Dana Kim'],
+  )
+  assert.deepEqual(item, {
+    start: '09:00',
+    end: '10:20',
+    subject: 'Қазақ тілі',
+    teacher: 'Dana Kim',
+    room: '302Б',
+  })
+  assert.equal(
+    readLines('09 : 00 - 10 : 20 | Алгебра 2 | Әлия | 112', [])[0].teacher,
+    'Әлия',
+  )
+  assert.equal(readLines('9:00 10:20 Algebra 2', [])[0].subject, 'Algebra 2')
+})
+
+test('Личный календарь проверяет порядок, пересечения и ошибочные часы', () => {
+  const later = { ...row, start: '10:20', end: '11:40' }
+  assert.equal(scheduleIssue([later, row]), '')
+  assert.match(
+    scheduleIssue([row, { ...later, start: '10:19' }]),
+    /пересекаются/,
+  )
+  assert.ok(scheduleIssue([{ ...row, start: '25:00', end: '26:00' }]))
+  assert.ok(scheduleIssue([{ ...row, end: '09:00' }]))
+  assert.ok(scheduleIssue([{ ...row, subject: '   ' }]))
+})
+
+test('Календарь сохраняет время UTC+5, экранирует поля и переносит UTF-8 по байтам', () => {
+  const event = {
+    ...row,
+    day: '2027-01-01',
+    subject: 'Қазақ тілі, әдебиет; '.repeat(7),
+    room: 'А\\Б',
+    teacher: 'Дана\nEND:VEVENT',
+  }
+  const data = calendar(
+    [event, { ...event, day: '2027-01-02', start: '01:00' }],
+    new Date('2026-12-30T00:00:00Z'),
+  )
+  for (const line of data.split('\r\n'))
+    assert.ok(Buffer.byteLength(line) <= 75)
+  const unfolded = data.replaceAll('\r\n ', '')
+  assert.ok(
+    unfolded.includes('DTSTART:20270101T040000Z\r\nDTEND:20270101T052000Z'),
+  )
+  assert.ok(unfolded.includes('DTSTART:20270101T200000Z'))
+  assert.ok(unfolded.includes('SUMMARY:Қазақ тілі\\, әдебиет\\;'))
+  assert.ok(unfolded.includes('LOCATION:А\\\\Б'))
+  assert.ok(unfolded.includes('DESCRIPTION:Дана\\nEND:VEVENT'))
+  assert.equal(unfolded.split('\r\nEND:VEVENT').length, 3)
+  assert.equal(new Set(unfolded.match(/^UID:.*$/gm)).size, 2)
+  assert.ok(unfolded.endsWith('END:VCALENDAR\r\n'))
+})
+
+test('Журнал считает нулевой балл, исключает пустые оценки и применяет фильтр ко всем работам', () => {
+  const data = {
+    marks: [
+      { subject: 'Math', grade: 0, presence: 'late' },
+      { subject: 'Math', grade: null, presence: 'absent' },
+      { subject: 'English', grade: 70, presence: '' },
+    ],
+    tasks: [{ subject: 'Math', results: [{ grade: 90 }, { grade: null }] }],
+  }
+  const math = summarize(data, 'Math')
+  assert.equal(math.score, 45)
+  assert.equal(math.grades.length, 2)
+  assert.equal(math.attendance, '50%')
+  assert.equal(summarize(data, 'English').attendance, '—')
+  assert.equal(summarize(data, 'Biology').score, null)
+  assert.equal(summarize(data).grades.length, 3)
 })

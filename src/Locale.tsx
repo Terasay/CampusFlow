@@ -169,7 +169,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.title = 'CampusFlow — ' + formats[language].tr('Учебный кабинет')
     document
       .querySelector('meta[name=theme-color]')
-      ?.setAttribute('content', theme === 'dark' ? '#101522' : '#4356dc')
+      ?.setAttribute('content', theme === 'dark' ? '#101e1b' : '#103f37')
   }, [language, theme])
   useEffect(() => {
     const sync = (event: StorageEvent) => {

@@ -24,9 +24,6 @@
     sans-serif;
   color: var(--text);
   background: var(--canvas);
-  --line: #e3e7f1;
-  --blue: #4655df;
-  --muted: #6b7690;
 }
 :root:lang(kk) {
   font-family: 'Noto Sans', 'Manrope Variable', sans-serif;
@@ -75,12 +72,15 @@ summary {
 }
 button {
   justify-content: center;
-  transition: 0.16s;
+  transition:
+    color 0.16s,
+    background-color 0.16s,
+    border-color 0.16s;
 }
 button:hover,
 .lesson:hover .course {
-  border-color: #aab4f6;
-  color: var(--blue);
+  border-color: var(--outline);
+  color: var(--accent);
 }
 button:disabled {
   opacity: 0.52;
@@ -88,7 +88,7 @@ button:disabled {
 }
 a {
   text-decoration: none;
-  color: var(--blue);
+  color: var(--accent);
 }
 svg {
   width: 19px;
@@ -97,7 +97,7 @@ svg {
   flex-shrink: 0;
 }
 .wrap {
-  width: min(1160px, 92%);
+  width: min(1180px, 92%);
   margin: auto;
   justify-content: space-between;
 }
@@ -106,14 +106,14 @@ header {
   border-bottom: 1px solid var(--line);
 }
 header .wrap {
-  height: 82px;
+  min-height: 78px;
 }
 .brand {
   font-size: 22px;
   font-weight: 850;
   letter-spacing: -1px;
 }
-.brand svg {
+.brand img {
   width: 37px;
   height: 37px;
 }
@@ -137,7 +137,7 @@ i {
   height: 40px;
   border-radius: 50%;
   background: var(--tint);
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 800;
   font-style: normal;
   flex-shrink: 0;
@@ -163,15 +163,19 @@ nav {
   gap: 26px;
 }
 nav button {
-  height: 100%;
   color: var(--muted);
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  padding: 3px 4px 0;
+  border-radius: 99px;
+  height: 42px;
+  font-weight: 720;
+  padding: 0 14px;
 }
-nav .active {
-  border-color: var(--blue);
-  color: var(--blue);
+nav .active,
+nav .active:hover {
+  color: var(--action-text);
+  background: var(--action);
+}
+nav button:not(.active):hover {
+  background: var(--subtle);
 }
 main.wrap {
   display: block;
@@ -212,14 +216,15 @@ h1 {
   font-size: 14px;
 }
 .primary {
-  color: white;
+  color: var(--action-text);
   background: var(--action);
   border-color: var(--action);
-  box-shadow: 0 3px 6px #4751d51c;
+  font-weight: 750;
 }
 .primary:hover {
-  background: #3745cd;
-  color: white;
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+  color: var(--action-text);
 }
 .layout {
   display: grid;
@@ -233,7 +238,7 @@ dialog {
   padding: 24px;
   background: var(--paper);
   border: 1px solid var(--line);
-  box-shadow: 0 4px 12px #24357103;
+  box-shadow: var(--shadow);
 }
 .calendar {
   padding: 20px 24px;
@@ -275,7 +280,7 @@ dialog {
 em {
   height: 4px;
   width: 4px;
-  background: #b7bff5;
+  background: var(--accent);
   border-radius: 50%;
 }
 .days button:hover,
@@ -284,15 +289,14 @@ em {
 }
 .days .chosen,
 .days .chosen:hover {
-  background: var(--action);
-  color: #e0e3ff;
-  box-shadow: 0 5px 11px #4051df30;
+  background: var(--sun);
+  color: var(--sun-text);
 }
 .chosen b {
-  color: white;
+  color: var(--sun-text);
 }
 .chosen em {
-  background: white;
+  background: var(--sun-text);
 }
 .daytitle {
   padding: 25px 0 16px;
@@ -336,25 +340,29 @@ em {
   width: 26px;
   height: 26px;
 }
+.c0 {
+  background: #e3efbf;
+  color: #345f35;
+}
 .c1 {
-  background: #d9f5ed;
-  color: #178675;
+  background: #ffe4ae;
+  color: #874611;
 }
 .c2 {
-  background: #ffebd6;
-  color: #d07228;
+  background: #ffdfce;
+  color: #9e3d1c;
 }
 .c3 {
-  background: #f1e5ff;
-  color: #9050cf;
+  background: #c7efeb;
+  color: #1c5e5a;
 }
 .c4 {
-  background: #ffe1ee;
-  color: #c14778;
+  background: #ffddd7;
+  color: #973827;
 }
 .c5 {
-  background: #daf2ff;
-  color: #1c79b6;
+  background: #ebf1ba;
+  color: #4d5f22;
 }
 .desc {
   margin-right: auto;
@@ -376,7 +384,7 @@ em {
   background: var(--subtle);
 }
 .course > svg {
-  color: #99a4ba;
+  color: var(--outline);
 }
 .hero {
   background: var(--sky) url('/campus.svg') center bottom/100% auto no-repeat;
@@ -388,7 +396,7 @@ em {
   text-align: left;
   justify-content: start;
   gap: 7px;
-  padding-bottom: 40%;
+  padding-bottom: 43%;
   border: none;
   overflow-wrap: anywhere;
 }
@@ -452,14 +460,14 @@ meter {
   margin-bottom: 15px;
 }
 dialog {
-  width: min(600px, 96%);
+  width: min(620px, 96%);
   color: inherit;
   max-height: 90dvh;
   padding-top: 0;
   padding-bottom: 0;
 }
 dialog::backdrop {
-  background: #111b3e59;
+  background: #0a322d65;
   backdrop-filter: blur(4px);
 }
 dialog[open] {
@@ -476,7 +484,7 @@ footer {
   background: var(--paper);
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   padding: 19px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -497,16 +505,41 @@ p {
   margin: 0;
 }
 .drop {
+  position: relative;
   display: flex;
   align-items: center;
   flex-direction: column;
   padding: 22px;
   gap: 8px;
-  border: 2px dashed #b5bdf2;
+  border: 2px dashed var(--outline);
   background: var(--tint);
   border-radius: 16px;
   cursor: pointer;
-  color: var(--blue);
+  color: var(--accent);
+}
+
+.drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.drop:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.drop progress {
+  accent-color: var(--accent);
+}
+.course.current {
+  border-color: var(--sun);
+  box-shadow: inset 4px 0 var(--sun);
+}
+.course.current span {
+  background: var(--sun);
+  color: var(--sun-text);
 }
 .preview {
   width: 100%;
@@ -576,13 +609,12 @@ select {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: #192340;
+  background: #163c34;
   color: white;
   padding: 13px 20px;
   border-radius: 12px;
 }
 @media (max-width: 990px) {
-  .profile span,
   .course span {
     display: none;
   }
@@ -616,15 +648,11 @@ select {
   }
   nav button {
     font-size: 13px;
+    padding: 0 8px;
     gap: 5px;
   }
   aside {
     margin-top: 22px;
-  }
-  .hero {
-    background-size: 260px;
-    background-position: right bottom;
-    padding-bottom: 100px;
   }
   main.wrap {
     padding-top: 20px;
@@ -751,5 +779,132 @@ select {
   }
   button {
     padding: 10px;
+  }
+}
+
+.hero:hover {
+  color: var(--sky-text);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.hero .row span {
+  font-weight: 800;
+}
+.hero .row > svg {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  background: var(--sky-text);
+  color: var(--sky);
+  border-radius: 50%;
+}
+.brand img {
+  flex-shrink: 0;
+}
+.profile i {
+  background: var(--ochre);
+  color: var(--text);
+}
+.days button {
+  font-weight: 700;
+}
+.days button[aria-current='date']:not(.chosen) {
+  background: var(--tint);
+}
+.calendar h2,
+.time,
+.time small,
+.days b {
+  font-variant-numeric: tabular-nums;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+button:disabled {
+  pointer-events: none;
+}
+meter {
+  accent-color: var(--accent);
+}
+dialog {
+  box-shadow: 0 20px 50px #041e1b32;
+}
+dialog[open] {
+  animation: appear 0.18s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (max-width: 1120px) {
+  nav button {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 860px) {
+  header nav button {
+    flex: 1 0 auto;
+    height: 37px;
+  }
+  header .wrap {
+    padding-bottom: 5px;
+  }
+}
+@media (max-width: 520px) {
+  header nav button {
+    padding: 0 4px;
+    font-size: clamp(10px, 3.1vw, 13px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.weekExport {
+  border: 0;
+  background: none;
+  padding: 6px 0 6px 6px;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.weekExport:hover {
+  text-decoration: underline;
+}
+.weekExport svg {
+  width: 17px;
+  height: 17px;
+}
+.daytitle .actions {
+  flex-wrap: nowrap;
+}
+@media (max-width: 640px) {
+  .weekExport {
+    font-size: 0;
+    padding: 6px;
+    gap: 0;
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .daytitle .actions {
+    gap: 4px;
+  }
+}
+@media (max-width: 375px) {
+  .daytitle h2 {
+    font-size: 15px;
+  }
+  .daytitle span {
+    padding: 5px;
+    font-size: 11px;
   }
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   CalendarDays,
+  CalendarArrowDown,
   ClipboardList,
   BookOpen,
   ChartNoAxesCombined,
@@ -29,8 +30,17 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import './style.css'
-import { request, shift, roles, type State, type Lesson } from './model'
+import {
+  localTime,
+  request,
+  shift,
+  roles,
+  type State,
+  type Lesson,
+} from './model'
 import Editor from './Editor'
+import { average, summarize } from './results'
+import { downloadCalendar } from './calendar'
 import { Book, Journal } from './Journal'
 
 import { Access, ProfilePanel, Manage } from './Access'
@@ -58,21 +68,14 @@ const initials = (name: string) =>
 function Stats({ data, short = false }: { data: State; short?: boolean }) {
   const { tr, numberLocale } = useLocale()
 
-  const grades = [
-    ...data.marks,
-    ...data.tasks.flatMap((t) =>
-      t.results.map((r) => ({ subject: t.subject, grade: r.grade })),
-    ),
-  ].filter((m) => m.grade !== null)
-  const visits = data.marks.filter((m) => m.presence)
-  const formatScore = (n: string) =>
-    n === '—'
-      ? n
-      : Number(n).toLocaleString(numberLocale, { minimumFractionDigits: 1 })
-  const avg = (ms: typeof grades) =>
-    ms.length
-      ? (ms.reduce((n, m) => n + (m.grade || 0), 0) / ms.length).toFixed(1)
-      : '—'
+  const { grades, attendance, score } = summarize(data)
+  const formatScore = (n: number | null) =>
+    n === null
+      ? '—'
+      : n.toLocaleString(numberLocale, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })
   return (
     <div className="panel stats">
       <h2>
@@ -84,18 +87,11 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
       </h2>
       <div className="row">
         <span>{tr('Средний балл')}</span>
-        <b>{formatScore(avg(grades))}</b>
+        <b>{formatScore(score)}</b>
       </div>
       <div className="row">
         <span>{tr('Посещаемость')}</span>
-        <b>
-          {visits.length
-            ? Math.round(
-                (visits.filter((m) => m.presence !== 'absent').length * 100) /
-                  visits.length,
-              ) + '%'
-            : '—'}
-        </b>
+        <b>{attendance}</b>
       </div>
       <div className="row">
         <span>{tr('Оценок')}</span>
@@ -105,7 +101,7 @@ function Stats({ data, short = false }: { data: State; short?: boolean }) {
         <>
           <h2>{tr('Средний балл по предметам')}</h2>
           {[...new Set(grades.map((m) => m.subject))].map((s) => {
-            const value = avg(grades.filter((m) => m.subject === s))
+            const value = average(grades.filter((m) => m.subject === s))
             return (
               <div className="row" key={s}>
                 <span>{s}</span>
@@ -132,6 +128,7 @@ function App({ account }: { account: Account }) {
   const [reviewStudent, setReviewStudent] = useState<number>()
   const [alert, warn] = useState('')
   const [notice, notify] = useState('')
+  const [now, setNow] = useState(() => localTime(Date.now()))
   const dialog = useRef<HTMLDialogElement>(null)
   const latest = useRef(0)
   const inbox = useInbox(
@@ -152,7 +149,7 @@ function App({ account }: { account: Account }) {
         return
       }
       set(result)
-      select((d) => d || result.today)
+      select((d) => (!d || d === data?.today ? result.today : d))
       warn('')
       return result as State
     } catch (e) {
@@ -162,7 +159,18 @@ function App({ account }: { account: Account }) {
   }
   useEffect(() => {
     refresh()
+    const update = () => setNow(localTime(Date.now()))
+    const timer = setInterval(update, 15000)
+    window.addEventListener('focus', update)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', update)
+    }
   }, [])
+  const clockDay = now.slice(0, 10)
+  useEffect(() => {
+    if (data && data.today !== clockDay) refresh()
+  }, [clockDay])
   useEffect(() => {
     if (modal) {
       dialog.current?.showModal()
@@ -213,11 +221,9 @@ function App({ account }: { account: Account }) {
     shift(day, i - ((new Date(day).getUTCDay() + 6) % 7)),
   )
   const daily = lessons.filter((l) => l.day === day)
-  const next = lessons.find(
-    (l) =>
-      l.day + 'T' + l.start >
-      new Date(Date.now() + 18000000).toISOString().slice(0, 16),
-  )
+  const thisWeek = lessons.filter((l) => week.includes(l.day))
+  const next = lessons.find((l) => l.day + 'T' + l.end > now)
+  const inProgress = next && next.day + 'T' + next.start <= now
   const open = (l: Lesson, title = 'О паре') => {
     pick(l)
     show(title)
@@ -236,13 +242,7 @@ function App({ account }: { account: Account }) {
       <header>
         <div className="wrap">
           <div className="brand">
-            <svg width="37" height="37" viewBox="0 0 40 40">
-              <rect width="40" height="40" rx="12" fill="#4655e5" />
-              <path
-                d="M6 15L20 8l14 7-14 7zM10 21l10 5 10-5v6l-10 5-10-5z"
-                fill="white"
-              />
-            </svg>
+            <img src="/icon.svg" width="38" height="38" alt="" />
             CampusFlow
           </div>
           <nav>
@@ -251,6 +251,7 @@ function App({ account }: { account: Account }) {
               return (
                 <button
                   key={title}
+                  aria-current={page === i ? 'page' : undefined}
                   className={page === i ? 'active' : ''}
                   onClick={() => go(i)}
                 >
@@ -271,7 +272,11 @@ function App({ account }: { account: Account }) {
                 }}
               />
             )}
-            <button className="profile" onClick={() => show('Профиль')}>
+            <button
+              className="profile"
+              aria-label={tr('Профиль') + ' · ' + profile.name}
+              onClick={() => show('Профиль')}
+            >
               <i>{initials(profile.name)}</i>
               <span>
                 {profile.name}
@@ -392,6 +397,8 @@ function App({ account }: { account: Account }) {
                     <button
                       key={d}
                       title={date(d)}
+                      aria-pressed={d === day}
+                      aria-current={d === today ? 'date' : undefined}
                       className={
                         d === day ? 'chosen' : d === today ? 'today' : ''
                       }
@@ -419,7 +426,20 @@ function App({ account }: { account: Account }) {
                     month: 'long',
                   })}
                 </h2>
-                <span>{classes(daily.length)}</span>
+                <div className="actions">
+                  <span>{classes(daily.length)}</span>
+                  {thisWeek.length > 0 && (
+                    <button
+                      className="weekExport"
+                      onClick={() => downloadCalendar(thisWeek)}
+                      aria-label={tr('Неделя в календарь') + ' (.ics)'}
+                      title={tr('Неделя в календарь')}
+                    >
+                      <CalendarArrowDown />
+                      {tr('Неделя в календарь')}
+                    </button>
+                  )}
+                </div>
               </div>
               {!daily.length && (
                 <div className="panel empty">
@@ -437,7 +457,13 @@ function App({ account }: { account: Account }) {
                       {l.start}
                       <small>{l.end}</small>
                     </div>
-                    <div className="panel course">
+                    <div
+                      className={
+                        inProgress && l.id === next.id
+                          ? 'panel course current'
+                          : 'panel course'
+                      }
+                    >
                       <i className={'c' + index}>
                         <Icon />
                       </i>
@@ -450,7 +476,13 @@ function App({ account }: { account: Account }) {
                           {tr('Ауд.')} {l.room}
                         </small>
                       </div>
-                      <span>{tr(l.kind)}</span>
+                      <span>
+                        {tr(
+                          inProgress && next.id === l.id
+                            ? 'Идёт сейчас'
+                            : l.kind,
+                        )}
+                      </span>
                       <ChevronRight />
                     </div>
                   </button>
@@ -469,7 +501,7 @@ function App({ account }: { account: Account }) {
                   <div className="row">
                     <span>
                       <Clock3 />
-                      {tr('Ближайшая пара')}
+                      {tr(inProgress ? 'Идёт сейчас' : 'Ближайшая пара')}
                     </span>
                     <ArrowUpRight />
                   </div>
@@ -536,9 +568,13 @@ function App({ account }: { account: Account }) {
         )}
       </main>
       {notice && <div role="status">{tr(notice)}</div>}
-      <dialog ref={dialog} onCancel={() => show('')}>
+      <dialog
+        ref={dialog}
+        aria-labelledby="dialogTitle"
+        onCancel={() => show('')}
+      >
         <div className="row modalhead">
-          <h2>{tr(modal)}</h2>
+          <h2 id="dialogTitle">{tr(modal)}</h2>
           <button aria-label={tr('Закрыть')} onClick={() => show('')}>
             <X />
           </button>
